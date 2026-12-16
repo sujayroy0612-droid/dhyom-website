@@ -30,6 +30,7 @@ export default function ProductCard({
   imageUrl,
 }: Product) {
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const urlSegment = slug ?? id;
 
   return (
@@ -39,7 +40,7 @@ export default function ProductCard({
     >
       {/* Image */}
       <div className="aspect-square bg-[#270b1b] flex items-center justify-center overflow-hidden flex-shrink-0 relative">
-        {imageUrl ? (
+        {imageUrl && !imgError ? (
           <>
             {!imgLoaded && <Skeleton className="absolute inset-0" />}
             <Image
@@ -49,6 +50,7 @@ export default function ProductCard({
               className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               onLoad={() => setImgLoaded(true)}
+              onError={() => setImgError(true)}
             />
           </>
         ) : (
