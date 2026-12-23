@@ -11,6 +11,7 @@ import Providers from "@/components/Providers";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import AmazonBadge from "@/components/AmazonBadge";
+import ShoppingAgent from "@/components/ShoppingAgent";
 import { fetchSiteAssets, type SiteAssets } from "@/lib/supabase/site-assets";
 import { fetchVisibleNavData } from "@/lib/supabase/visibility";
 import type { NavCategory } from "@/lib/nav";
@@ -84,6 +85,8 @@ try{
           <ConditionalShell><Footer logoUrl={logoUrl} /></ConditionalShell>
           <ConditionalShell><WhatsAppButton /></ConditionalShell>
           <ConditionalShell><AmazonBadge /></ConditionalShell>
+          {/* The AI shopping agent stays hidden until ANTHROPIC_API_KEY is set in Vercel */}
+          {process.env.ANTHROPIC_API_KEY && <ConditionalShell><ShoppingAgent /></ConditionalShell>}
           <CookieConsent />
         </Providers>
         {process.env.NEXT_PUBLIC_GA_ID && (

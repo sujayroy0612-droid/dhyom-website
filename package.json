@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@next/third-parties": "^16.4.3",
     "@react-pdf/renderer": "^4.8.1",
     "@supabase/supabase-js": "^2.112.3",
@@ -17,7 +18,8 @@
     "pdf-lib": "^1.17.1",
     "react": "^18",
     "react-dom": "^18",
-    "resend": "^6.20.0"
+    "resend": "^6.20.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20",
