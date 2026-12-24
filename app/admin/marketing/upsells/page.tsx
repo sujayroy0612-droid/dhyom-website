@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { adminFetch } from "@/lib/admin/fetch";
 
 const CATEGORY_LABELS: Record<string, string> = {
   candle:             "Candles",
@@ -54,7 +55,7 @@ export default function FunnelPlannerPage() {
   const [expanded,       setExpanded] = useState<Set<string>>(new Set(["candle"]));
 
   useEffect(() => {
-    fetch("/api/admin/funnel-settings")
+    adminFetch("/api/admin/funnel-settings")
       .then(r => r.json())
       .then(({ rows: r, productOptions: o, error }) => {
         if (error) { setLoadErr(error); } else { setRows(r ?? []); setOptions(o ?? []); }
@@ -93,7 +94,7 @@ export default function FunnelPlannerPage() {
     setRows(prev => prev.map(r => r.productId === productId ? { ...r, [field]: value } : r));
     setSaving(s => ({ ...s, [key]: true }));
 
-    const res = await fetch("/api/admin/funnel-settings", {
+    const res = await adminFetch("/api/admin/funnel-settings", {
       method:  "PATCH",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ productId, field, value }),

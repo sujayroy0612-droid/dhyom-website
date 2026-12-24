@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { adminFetch } from "@/lib/admin/fetch";
 
 // ─── Shared styles ──────────────────────────────────────────────────────────
 const CARD  = "bg-[#1f0b17] border border-[rgba(196,163,115,0.12)] rounded-[6px] p-5";
@@ -128,7 +129,7 @@ function SalesTab({ from, to }: { from: string; to: string }) {
   const load = useCallback(async () => {
     setLoading(true); setErr(null);
     try {
-      const res = await fetch(`/api/admin/reports/sales?from=${from}&to=${to}`);
+      const res = await adminFetch(`/api/admin/reports/sales?from=${from}&to=${to}`);
       if (!res.ok) throw new Error(await res.text());
       setData(await res.json());
     } catch (e) { setErr(String(e)); }
@@ -274,7 +275,7 @@ function CustomersTab({ from, to }: { from: string; to: string }) {
   const load = useCallback(async () => {
     setLoading(true); setErr(null);
     try {
-      const res = await fetch(`/api/admin/reports/customers?from=${from}&to=${to}`);
+      const res = await adminFetch(`/api/admin/reports/customers?from=${from}&to=${to}`);
       if (!res.ok) throw new Error(await res.text());
       setData(await res.json());
     } catch (e) { setErr(String(e)); }
@@ -421,7 +422,7 @@ function PLTab({ from, to }: { from: string; to: string }) {
   const loadPL = useCallback(async () => {
     setLoading(true); setErr(null);
     try {
-      const res = await fetch(`/api/admin/reports/pl?from=${from}&to=${to}`);
+      const res = await adminFetch(`/api/admin/reports/pl?from=${from}&to=${to}`);
       if (!res.ok) throw new Error(await res.text());
       setPL(await res.json());
     } catch (e) { setErr(String(e)); }
@@ -430,7 +431,7 @@ function PLTab({ from, to }: { from: string; to: string }) {
 
   const loadAd = useCallback(async () => {
     setAdLoading(true);
-    const res = await fetch("/api/admin/ad-spend");
+    const res = await adminFetch("/api/admin/ad-spend");
     if (res.ok) setAdEntries(await res.json());
     setAdLoading(false);
   }, []);
@@ -443,10 +444,10 @@ function PLTab({ from, to }: { from: string; to: string }) {
     if (!adForm.amount) return;
     const body = { month: adForm.month, platform: adForm.platform, amount: Number(adForm.amount), notes: adForm.notes || undefined };
     if (editingAd) {
-      await fetch("/api/admin/ad-spend", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingAd, ...body }) });
+      await adminFetch("/api/admin/ad-spend", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingAd, ...body }) });
       setEditingAd(null);
     } else {
-      await fetch("/api/admin/ad-spend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      await adminFetch("/api/admin/ad-spend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     }
     setAdForm({ month: currentMonth, platform: "Meta", amount: "", notes: "" });
     await loadAd();
@@ -455,7 +456,7 @@ function PLTab({ from, to }: { from: string; to: string }) {
 
   async function deleteAd(id: string) {
     if (!confirm("Delete this ad spend entry?")) return;
-    await fetch("/api/admin/ad-spend", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch("/api/admin/ad-spend", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await loadAd();
     await loadPL();
   }

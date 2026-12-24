@@ -31,9 +31,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (isLogin) return;
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) {
-        setAuthed(true);
+        // Customers can sign in to the shop too, so a session alone isn't enough.
+        const { data: isAdmin } = await supabase.rpc("is_admin");
+        setAuthed(isAdmin === true);
       } else {
         router.replace("/admin/login");
       }
@@ -64,7 +66,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!authed) return null;
+  if (!authed) {
+    return (
+      <div className="min-h-screen bg-[#12060e] flex flex-col items-center justify-center gap-5 px-6 text-center">
+        <p className="font-body font-light text-[rgba(245,237,224,0.70)]">
+          This login can&rsquo;t open the admin area. Please sign in with the admin email.
+        </p>
+        <button type="button" onClick={logout} className="font-display text-[0.6rem] tracking-[0.18em] uppercase text-brass border border-[rgba(196,163,115,0.35)] rounded-[3px] px-5 py-2.5">
+          Sign in again
+        </button>
+      </div>
+    );
+  }
 
   // Marketing area provides its own layout/sidebar — pass through after auth
   if (pathname.startsWith("/admin/marketing")) {

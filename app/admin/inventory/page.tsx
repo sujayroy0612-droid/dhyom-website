@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { adminFetch } from "@/lib/admin/fetch";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,7 @@ export default function InventoryPage() {
     const params = new URLSearchParams();
     if (filterFrom) params.set("from", filterFrom);
     if (filterTo)   params.set("to",   filterTo);
-    const res = await fetch(`/api/admin/inventory/ledger?${params}`);
+    const res = await adminFetch(`/api/admin/inventory/ledger?${params}`);
     const d   = await res.json();
     if (d.ledger) setLedger(d.ledger);
     setLedgerLoading(false);
@@ -103,7 +104,7 @@ export default function InventoryPage() {
     if (["amazon","flipkart","meesho","website"].includes(field)) {
       const qty = parseInt(val, 10);
       if (isNaN(qty) || qty < 0) return;
-      await fetch("/api/admin/inventory/channel-sales", {
+      await adminFetch("/api/admin/inventory/channel-sales", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product_id: productId, channel: field, quantity: qty, period_from: filterFrom, period_to: filterTo }),
       });
@@ -114,7 +115,7 @@ export default function InventoryPage() {
     if (field === "closing") {
       const stock = parseInt(val, 10);
       if (isNaN(stock) || stock < 0) return;
-      await fetch("/api/admin/inventory/finished-goods", {
+      await adminFetch("/api/admin/inventory/finished-goods", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "set_stock", id: productId, stock }),
       });
@@ -125,7 +126,7 @@ export default function InventoryPage() {
     if (field === "reorder") {
       const threshold = parseInt(val, 10);
       if (isNaN(threshold) || threshold < 0) return;
-      await fetch("/api/admin/inventory/finished-goods", {
+      await adminFetch("/api/admin/inventory/finished-goods", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "set_threshold", id: productId, threshold }),
       });
@@ -134,7 +135,7 @@ export default function InventoryPage() {
 
     // Remarks
     if (field === "remarks") {
-      await fetch("/api/admin/inventory/finished-goods", {
+      await adminFetch("/api/admin/inventory/finished-goods", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "set_remarks", id: productId, remarks: val }),
       });
@@ -145,7 +146,7 @@ export default function InventoryPage() {
     if (["opening","stock_in","wip"].includes(field)) {
       const n = parseInt(val, 10);
       if (isNaN(n) || n < 0) return;
-      await fetch("/api/admin/inventory/ledger-overrides", {
+      await adminFetch("/api/admin/inventory/ledger-overrides", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product_id: productId, field, value: n, period_from: filterFrom, period_to: filterTo }),
       });
@@ -220,7 +221,7 @@ export default function InventoryPage() {
 
   const loadRM = useCallback(async () => {
     setRmLoading(true);
-    const res = await fetch("/api/admin/inventory/raw-materials");
+    const res = await adminFetch("/api/admin/inventory/raw-materials");
     const d   = await res.json();
     if (d.raw_materials) setRawMats(d.raw_materials);
     setRmLoading(false);
@@ -230,7 +231,7 @@ export default function InventoryPage() {
 
   async function submitAdjustRm(rm: RawMat) {
     setSavingRmAdj(true);
-    await fetch("/api/admin/inventory/raw-materials", {
+    await adminFetch("/api/admin/inventory/raw-materials", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "adjust", id: rm.id, new_stock: Number(adjustValue) }),
     });
@@ -242,7 +243,7 @@ export default function InventoryPage() {
   async function submitNewMat(e: React.FormEvent) {
     e.preventDefault();
     setSavingMat(true);
-    const res = await fetch("/api/admin/inventory/raw-materials", {
+    const res = await adminFetch("/api/admin/inventory/raw-materials", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "create", ...newMat }),
     });
@@ -277,14 +278,14 @@ export default function InventoryPage() {
   // Load products for production dropdown (reuse ledger data)
   const [allProducts, setAllProducts] = useState<{ id: string; name: string; stock: number }[]>([]);
   useEffect(() => {
-    fetch("/api/admin/inventory/finished-goods")
+    adminFetch("/api/admin/inventory/finished-goods")
       .then(r => r.json())
       .then(d => { if (d.products) setAllProducts(d.products); });
   }, []);
 
   const loadBatches = useCallback(async () => {
     setBatchLoading(true);
-    const res = await fetch("/api/admin/inventory/production");
+    const res = await adminFetch("/api/admin/inventory/production");
     const d   = await res.json();
     if (d.batches) setBatches(d.batches);
     setBatchLoading(false);
@@ -295,7 +296,7 @@ export default function InventoryPage() {
   async function loadRecipe(productId: string) {
     if (!productId) { setRecipe([]); return; }
     setRecipeLoading(true);
-    const res = await fetch(`/api/admin/inventory/recipes?product_id=${productId}`);
+    const res = await adminFetch(`/api/admin/inventory/recipes?product_id=${productId}`);
     const d   = await res.json();
     setRecipe((d.recipe ?? []) as RecipeRow[]);
     setRecipeEdited(false);
@@ -324,7 +325,7 @@ export default function InventoryPage() {
   async function saveRecipe() {
     if (!prodProduct) return;
     setSavingRecipe(true);
-    await fetch("/api/admin/inventory/recipes", {
+    await adminFetch("/api/admin/inventory/recipes", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "save", product_id: prodProduct,
@@ -342,7 +343,7 @@ export default function InventoryPage() {
     const qty = Number(prodQty);
     if (!qty || qty < 1) { setProdError("Quantity must be at least 1."); return; }
     setProdSubmitting(true);
-    const res = await fetch("/api/admin/inventory/production", {
+    const res = await adminFetch("/api/admin/inventory/production", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ product_id: prodProduct, quantity: qty, batch_date: prodDate, notes: prodNotes }),
     });

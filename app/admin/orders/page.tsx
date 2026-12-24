@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface Order {
   id: string;
@@ -136,7 +137,7 @@ export default function OrdersPage() {
   async function generateInvoice(order: Order) {
     setInvoiceLoading(true);
     setInvoiceError(null);
-    const res = await fetch("/api/admin/generate-invoice", {
+    const res = await adminFetch("/api/admin/generate-invoice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -160,7 +161,7 @@ export default function OrdersPage() {
 
   async function updateStatus(order: Order, newStatus: string) {
     setUpdating(p => ({ ...p, [order.id]: true }));
-    const res = await fetch("/api/admin/update-order-status", {
+    const res = await adminFetch("/api/admin/update-order-status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: order.id, order_status: newStatus }),
@@ -175,7 +176,7 @@ export default function OrdersPage() {
 
     /* Auto-generate GST invoice when order is confirmed */
     if (newStatus === "confirmed") {
-      const res = await fetch("/api/admin/generate-invoice", {
+      const res = await adminFetch("/api/admin/generate-invoice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -214,7 +215,7 @@ export default function OrdersPage() {
   async function bulkSyncAll() {
     setBulkSyncing(true);
     setBulkSyncResult(null);
-    const res = await fetch("/api/admin/sync-order-statuses", { method: "POST" });
+    const res = await adminFetch("/api/admin/sync-order-statuses", { method: "POST" });
     const data = await res.json() as { fixed: number; results: { id: string; from: string; to: string; ok: boolean }[] };
     setBulkSyncResult(`Synced ${data.fixed} order${data.fixed === 1 ? "" : "s"}`);
     if (data.fixed > 0) await load();
@@ -223,7 +224,7 @@ export default function OrdersPage() {
 
   async function callDeleteApi(ids: string[]): Promise<boolean> {
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/admin/delete-orders", {
+    const res = await adminFetch("/api/admin/delete-orders", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
       body: JSON.stringify({ ids }),

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 type Broadcast = {
   id: string;
@@ -66,7 +67,7 @@ export default function SeinfeldPage() {
       if (!session) return;
       const tk = session.access_token;
       setToken(tk);
-      fetch("/api/admin/seinfeld", { headers: { Authorization: `Bearer ${tk}` } })
+      adminFetch("/api/admin/seinfeld", { headers: { Authorization: `Bearer ${tk}` } })
         .then(r => r.json())
         .then(d => { setBroadcasts(d.broadcasts ?? []); setListLoading(false); });
     });
@@ -76,7 +77,7 @@ export default function SeinfeldPage() {
   const fetchCount = useCallback(async (aud: string, tk: string) => {
     if (!tk) return;
     setCountLoading(true);
-    const res  = await fetch(`/api/admin/seinfeld?count=1&audience=${aud}`, {
+    const res  = await adminFetch(`/api/admin/seinfeld?count=1&audience=${aud}`, {
       headers: { Authorization: `Bearer ${tk}` },
     });
     const data = await res.json();
@@ -92,7 +93,7 @@ export default function SeinfeldPage() {
     setTestResult(null);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setTesting(false); return; }
-    const res  = await fetch("/api/admin/seinfeld", {
+    const res  = await adminFetch("/api/admin/seinfeld", {
       method:  "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
       body:    JSON.stringify({
@@ -114,7 +115,7 @@ export default function SeinfeldPage() {
     setSendResult(null);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setSending(false); return; }
-    const res  = await fetch("/api/admin/seinfeld", {
+    const res  = await adminFetch("/api/admin/seinfeld", {
       method:  "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
       body:    JSON.stringify({
@@ -130,7 +131,7 @@ export default function SeinfeldPage() {
     setConfirming(false);
     setSendResult({ sent: data.sent ?? 0, errors: data.errors ?? [] });
     if (res.ok) {
-      fetch("/api/admin/seinfeld", { headers: { Authorization: `Bearer ${session.access_token}` } })
+      adminFetch("/api/admin/seinfeld", { headers: { Authorization: `Bearer ${session.access_token}` } })
         .then(r => r.json()).then(d => setBroadcasts(d.broadcasts ?? []));
       if (!(data.errors ?? []).length) {
         setSubject(""); setPreviewText(""); setBodyText(BODY_DEFAULT);

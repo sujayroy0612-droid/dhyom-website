@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 /* ── Category / subcategory display maps ── */
 const CATEGORY_LABELS: Record<string, string> = {
@@ -265,7 +266,7 @@ export default function AdminProductsPage() {
       fd.append("file", compressed);
       fd.append("productId", product.id);
       fd.append("isPrimary", "true");
-      const res = await fetch("/api/admin/upload-product-image", {
+      const res = await adminFetch("/api/admin/upload-product-image", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -483,7 +484,7 @@ export default function AdminProductsPage() {
         fd.append("productId", editingProd.id);
         fd.append("isPrimary", String(isPrimary));
 
-        const res = await fetch("/api/admin/upload-product-image", {
+        const res = await adminFetch("/api/admin/upload-product-image", {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
           body: fd,

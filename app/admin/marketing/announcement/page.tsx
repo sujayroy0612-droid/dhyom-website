@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 type Message = {
   id: string;
@@ -90,7 +91,7 @@ export default function AnnouncementPage() {
   const [token,       setToken]       = useState("");
 
   const load = useCallback(async (tk: string) => {
-    const res  = await fetch("/api/admin/announcement", {
+    const res  = await adminFetch("/api/admin/announcement", {
       headers: { Authorization: `Bearer ${tk}` },
     });
     const data = await res.json();
@@ -112,7 +113,7 @@ export default function AnnouncementPage() {
     const next = { ...settings, ...patch };
     setSettings(next);
     setSaving(true);
-    await fetch("/api/admin/announcement", {
+    await adminFetch("/api/admin/announcement", {
       method:  "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body:    JSON.stringify({ type: "settings", id: settings.id, enabled: next.enabled, speed: next.speed }),
@@ -131,7 +132,7 @@ export default function AnnouncementPage() {
   async function toggleMessage(msg: Message) {
     const updated = { ...msg, active: !msg.active };
     setMessages(prev => prev.map(m => m.id === msg.id ? updated : m));
-    await fetch("/api/admin/announcement", {
+    await adminFetch("/api/admin/announcement", {
       method:  "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body:    JSON.stringify({ type: "message", ...updated }),
@@ -141,7 +142,7 @@ export default function AnnouncementPage() {
   async function deleteMessage(id: string) {
     if (!window.confirm("Delete this message?")) return;
     setMessages(prev => prev.filter(m => m.id !== id));
-    await fetch("/api/admin/announcement", {
+    await adminFetch("/api/admin/announcement", {
       method:  "DELETE",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body:    JSON.stringify({ id }),
@@ -165,12 +166,12 @@ export default function AnnouncementPage() {
 
     // Persist both
     await Promise.all([
-      fetch("/api/admin/announcement", {
+      adminFetch("/api/admin/announcement", {
         method:  "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body:    JSON.stringify({ type: "message", ...next.find(m => m.id === messages[index].id) }),
       }),
-      fetch("/api/admin/announcement", {
+      adminFetch("/api/admin/announcement", {
         method:  "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body:    JSON.stringify({ type: "message", ...next.find(m => m.id === messages[swapIndex].id) }),
@@ -181,7 +182,7 @@ export default function AnnouncementPage() {
   async function addMessage() {
     if (!newText.trim()) return;
     setAdding(true);
-    const res  = await fetch("/api/admin/announcement", {
+    const res  = await adminFetch("/api/admin/announcement", {
       method:  "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body:    JSON.stringify({ text: newText.trim(), link_url: newLink.trim() || null }),
@@ -205,7 +206,7 @@ export default function AnnouncementPage() {
     const updated = { ...msg, text: editText.trim(), link_url: editLink.trim() || null };
     setMessages(prev => prev.map(m => m.id === msg.id ? updated : m));
     setEditId(null);
-    await fetch("/api/admin/announcement", {
+    await adminFetch("/api/admin/announcement", {
       method:  "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body:    JSON.stringify({ type: "message", ...updated }),

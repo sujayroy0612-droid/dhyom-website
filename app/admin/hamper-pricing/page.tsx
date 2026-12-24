@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface Product {
   id: string; name: string; category: string; price: number;
@@ -49,7 +50,7 @@ export default function HamperPricingPage() {
   const load = useCallback(async () => {
     const token = await getToken();
     const [prodRes, settRes, boxRes] = await Promise.all([
-      fetch("/api/admin/hamper-pricing/products", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      adminFetch("/api/admin/hamper-pricing/products", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
       fetch("/api/hampers/settings").then(r => r.json()),
       fetch("/api/hampers/builder-config").then(r => r.json()),
     ]);
@@ -75,7 +76,7 @@ export default function HamperPricingPage() {
     if (!draft) return;
     setSaving(s => ({ ...s, [p.id]: true }));
     const token = await getToken();
-    const res = await fetch(`/api/admin/hamper-pricing/products?id=${p.id}`, {
+    const res = await adminFetch(`/api/admin/hamper-pricing/products?id=${p.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -97,7 +98,7 @@ export default function HamperPricingPage() {
   async function saveBoxPrice(box: HamperBox) {
     setSavingBox(s => ({ ...s, [box.id]: true }));
     const token = await getToken();
-    const res = await fetch(`/api/admin/hampers/boxes?id=${box.id}`, {
+    const res = await adminFetch(`/api/admin/hampers/boxes?id=${box.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ name: box.name, price: Number(boxPriceDrafts[box.id] ?? 0) }),
@@ -113,7 +114,7 @@ export default function HamperPricingPage() {
     if (!settingDraft) return;
     setSavingSettings(true);
     const token = await getToken();
-    const res = await fetch("/api/admin/hamper-pricing/settings", {
+    const res = await adminFetch("/api/admin/hamper-pricing/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(settingDraft),

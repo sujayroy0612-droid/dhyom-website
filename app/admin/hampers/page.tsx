@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface HamperBox { id: string; name: string; image_url: string | null; price: number; }
 
@@ -60,7 +61,7 @@ export default function AdminHampersPage() {
       if (imgFile) imgUrl = await uploadImage(imgFile);
 
       const token = await getToken();
-      const res = await fetch("/api/admin/hampers/boxes", {
+      const res = await adminFetch("/api/admin/hampers/boxes", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: newBoxName.trim(), price: Number(newBoxPrice) || 0, image_url: imgUrl || null }),
@@ -81,7 +82,7 @@ export default function AdminHampersPage() {
     if (!draft) return;
     setSaving(s => ({ ...s, [box.id]: true }));
     const token = await getToken();
-    const res = await fetch(`/api/admin/hampers/boxes?id=${box.id}`, {
+    const res = await adminFetch(`/api/admin/hampers/boxes?id=${box.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ name: draft.name.trim(), price: Number(draft.price) || 0 }),
@@ -96,7 +97,7 @@ export default function AdminHampersPage() {
   async function deleteBox(id: string) {
     setSaving(s => ({ ...s, [id]: true }));
     const token = await getToken();
-    const res = await fetch(`/api/admin/hampers/boxes?id=${id}`, {
+    const res = await adminFetch(`/api/admin/hampers/boxes?id=${id}`, {
       method: "DELETE", headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) setBoxes(prev => prev.filter(b => b.id !== id));

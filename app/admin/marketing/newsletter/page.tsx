@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { adminFetch } from "@/lib/admin/fetch";
 
 
 const DEFAULT_BODY = `Hi {{name}},
@@ -58,7 +59,7 @@ export default function NewsletterSettingsPage() {
   const pdfRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/newsletter-settings")
+    adminFetch("/api/admin/newsletter-settings")
       .then((r) => r.json())
       .then((data) => {
         if (data.subject)   setSubject(data.subject);
@@ -95,7 +96,7 @@ export default function NewsletterSettingsPage() {
     setTesting(true);
     setTestLog([]);
     setTestResult(null);
-    const res = await fetch("/api/admin/newsletter-test", {
+    const res = await adminFetch("/api/admin/newsletter-test", {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ to: testEmail.trim() }),
@@ -115,7 +116,7 @@ export default function NewsletterSettingsPage() {
     setSaveError("");
     setSaved(false);
 
-    const res = await fetch("/api/admin/newsletter-settings", {
+    const res = await adminFetch("/api/admin/newsletter-settings", {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
