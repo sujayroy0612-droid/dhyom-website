@@ -1,14 +1,7 @@
-export const dynamic = "force-dynamic";
+"use client";
 
-import { createClient } from "@supabase/supabase-js";
-
-function adminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
-  );
-}
+import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface Inquiry {
   id: string;
@@ -19,15 +12,20 @@ interface Inquiry {
   captured_at: string;
 }
 
-export default async function BulkInquiriesPage() {
-  const sb = adminClient();
-  const { data, error } = await sb
-    .from("contacts")
-    .select("id,name,phone,email,message,captured_at")
-    .eq("tag", "bulk_inquiry")
-    .order("captured_at", { ascending: false });
+export default function BulkInquiriesPage() {
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const inquiries = (data ?? []) as Inquiry[];
+  useEffect(() => {
+    adminFetch("/api/admin/bulk-inquiries")
+      .then(async (res) => {
+        if (!res.ok) throw new Error();
+        setInquiries(await res.json());
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, []);
 
   function parseDetails(message: string | null) {
     if (!message) return { boxes: "—", category: "—", notes: "" };
@@ -51,16 +49,16 @@ export default async function BulkInquiriesPage() {
         <div className="mb-8">
           <p className="font-display text-[0.40rem] tracking-[0.22em] uppercase text-[rgba(196,163,115,0.35)] mb-1">Admin</p>
           <h1 className="font-display text-ivory" style={{ fontSize: "1.4rem", letterSpacing: "0.04em" }}>Bulk Inquiries</h1>
-          <p className="font-body font-light text-[rgba(245,237,224,0.38)] text-sm mt-1">{inquiries.length} enquir{inquiries.length === 1 ? "y" : "ies"} received</p>
+          <p className="font-body font-light text-[rgba(245,237,224,0.38)] text-sm mt-1">{loading ? "Loading…" : `${inquiries.length} enquir${inquiries.length === 1 ? "y" : "ies"} received`}</p>
         </div>
 
         {error && (
           <div className="mb-6 px-4 py-3 bg-[rgba(220,80,80,0.08)] border border-[rgba(220,80,80,0.20)] rounded-[4px]">
-            <p className="font-body text-sm text-[rgba(220,80,80,0.80)]">Could not load inquiries. Check SUPABASE_SERVICE_ROLE_KEY in Vercel env vars.</p>
+            <p className="font-body text-sm text-[rgba(220,80,80,0.80)]">Could not load inquiries. Please reload the page.</p>
           </div>
         )}
 
-        {inquiries.length === 0 && !error ? (
+        {loading || error ? null : inquiries.length === 0 ? (
           <div className="text-center py-20 border border-[rgba(196,163,115,0.10)] rounded-[6px]">
             <p className="font-display text-[0.44rem] tracking-[0.18em] uppercase text-[rgba(196,163,115,0.30)]">No inquiries yet</p>
           </div>
