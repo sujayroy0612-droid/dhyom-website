@@ -18,6 +18,7 @@ The guide:
 - 500 to 800 words in total. Answer the question in the intro, then give practical detail the reader can use today. 3 to 5 sections, 2 to 4 FAQs.
 - Simple Indian English, warm and calm. Hindi terms such as agarbatti or mandir are welcome. Plain text only, no markdown.
 - Write in your own words. Never copy sentences from a source.
+- Sources are listed as links on the page, so prefer news, reference and advice sites over shops that sell the same products as Dhyom.
 - Useful even to someone who buys nothing. Mention Dhyom at most twice, only where a product truly helps.
 - Product facts come only from the product list. Do not state prices, because they change.
 - Customs, Vastu and astrology are traditions: write "traditionally" or "many families", and say where practice differs by region. Never promise luck, money, health or healing. Never invent reviews, numbers or experiences.
