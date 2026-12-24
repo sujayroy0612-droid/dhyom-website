@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/traffic-agent",
       "schedule": "30 3 * * 1"
+    },
+    {
+      "path": "/api/cron/marketing-agent",
+      "schedule": "30 4 * * 1-6"
     }
   ]
 }
