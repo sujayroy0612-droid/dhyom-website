@@ -83,10 +83,9 @@ try{
           <ConditionalShell><Header logoUrl={logoUrl} shopNav={shopNav} /></ConditionalShell>
           <main style={{ paddingTop: "var(--bar-height, 0px)" }}>{children}</main>
           <ConditionalShell><Footer logoUrl={logoUrl} /></ConditionalShell>
-          <ConditionalShell><WhatsAppButton /></ConditionalShell>
           <ConditionalShell><AmazonBadge /></ConditionalShell>
-          {/* The AI shopping agent stays hidden until ANTHROPIC_API_KEY is set in Vercel */}
-          {process.env.ANTHROPIC_API_KEY && <ConditionalShell><ShoppingAgent /></ConditionalShell>}
+          {/* The agent has its own WhatsApp link, so the WhatsApp button only stands in when the agent is off. */}
+          <ConditionalShell>{process.env.ANTHROPIC_API_KEY ? <ShoppingAgent /> : <WhatsAppButton />}</ConditionalShell>
           <CookieConsent />
         </Providers>
         {process.env.NEXT_PUBLIC_GA_ID && (

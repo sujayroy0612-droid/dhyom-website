@@ -54,6 +54,7 @@ export default function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie consent"
+      data-cookie-bar
       className="fixed bottom-0 left-0 right-0 z-[9999] border-t border-[rgba(196,163,115,0.18)] bg-ink/95 backdrop-blur-sm"
     >
       <div className="max-w-6xl mx-auto px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
