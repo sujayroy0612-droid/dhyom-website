@@ -8,6 +8,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import type { DbProduct } from "@/lib/supabase/types";
 import ProductCard from "@/components/ProductCard";
 import ProductActions from "@/components/ProductActions";
+import ProductFacts from "@/components/ProductFacts";
 import ProductGallery from "@/components/ProductGallery";
 import FunnelTracker from "@/components/FunnelTracker";
 import { MetaViewContent } from "@/components/MetaPixel";
@@ -371,6 +372,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      <ProductFacts product={product} />
 
       {/* ══ YOU MAY ALSO LIKE ═══════════════════════════════ */}
       {related.length > 0 && (

@@ -127,6 +127,28 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* ── Plain facts, for shoppers in a hurry and for search and AI assistants ── */}
+      <section className="px-6 pt-6 pb-10">
+        <div className="max-w-2xl mx-auto flex flex-col gap-8">
+
+          {hairline}
+
+          <div className="flex flex-col gap-5 pt-2">
+            <div className="flex flex-col gap-4">
+              <SectionHeading>Dhyom in Brief</SectionHeading>
+              {shortRule}
+            </div>
+            <P>
+              Dhyom is an Indian brand based in Patna, Bihar. It sells charcoal-free incense sticks hand-rolled from cow dung and natural oils, hand-poured soy wax candles, Ganesha idols, Navagraha gemstone bracelets and gift hampers.
+            </P>
+            <P>
+              Dhyom ships across India from its own website, dhyom.in, and also sells on Amazon India.
+            </P>
+          </div>
+
+        </div>
+      </section>
+
       {/* ── Vision ── */}
       <section className="px-6 pt-16 pb-10">
         <div className="max-w-2xl mx-auto flex flex-col gap-8">

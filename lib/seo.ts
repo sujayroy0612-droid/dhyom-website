@@ -47,7 +47,7 @@ export const SUBCATEGORY_SEO: Record<string, SeoText> = {
   mandala: {
     title: "Mandala Scented Tin Candles",
     description:
-      "Scented candles in portable travel tins. Sandalwood, lavender, vanilla, coffee and citrus.",
+      "Scented candles in portable travel tins. Sandalwood, lavender, coffee and citrus.",
   },
   ganesha: {
     title: "Ganesha Idols for Home",
@@ -204,6 +204,12 @@ export function organizationJsonLd() {
         url: BASE_URL,
         description:
           "Indian brand of incense, scented candles, idols and gemstone bracelets for the home and pooja.",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Patna",
+          addressRegion: "Bihar",
+          addressCountry: "IN",
+        },
         sameAs: ["https://www.instagram.com/dhyom.in/"],
       },
       {
@@ -249,6 +255,15 @@ export function productJsonLd(product: DbProduct, images: string[], path: string
       availability:
         product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "IN",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 7,
+        returnMethod: "https://schema.org/ReturnByMail",
+        returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+        merchantReturnLink: `${BASE_URL}/return-refund-policy`,
+      },
       seller: { "@id": `${BASE_URL}/#organization` },
     },
   };

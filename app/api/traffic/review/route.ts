@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient } from "@/lib/agent/catalogue";
 import { BASE_URL } from "@/lib/seo";
+import { pingSearchEngines } from "@/lib/traffic/indexnow";
 import { escapeHtml, paragraphs, validToken, type Guide } from "@/lib/traffic/guides";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
   if (!data?.length) return page("Already done", `<h1>Already done</h1><p>This guide is marked ${guide.status}.</p>`);
 
   const url = `${BASE_URL}/journal/${guide.slug}`;
+  if (publish) await pingSearchEngines([url, `${BASE_URL}/journal`]);
   return publish
     ? page("Published", `<h1>It is live</h1><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p><p>The pins reach Pinterest within a day, once your feed is connected there.</p>`)
     : page("Skipped", "<h1>Skipped</h1><p>Your agent will choose a different question next week.</p>");

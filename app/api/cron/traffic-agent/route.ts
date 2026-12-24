@@ -1,7 +1,9 @@
+import sitemap from "@/app/sitemap";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { adminClient, loadCatalogue } from "@/lib/agent/catalogue";
 import { escapeHtml, reviewUrl, type Guide } from "@/lib/traffic/guides";
+import { pingSearchEngines } from "@/lib/traffic/indexnow";
 import { writeGuide } from "@/lib/traffic/writer";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +47,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Weekly, so price, stock and text changes reach Bing without anyone submitting pages
+    await pingSearchEngines((await sitemap()).map((page) => page.url));
+
     const sb = adminClient();
     const { data, error } = await sb
       .from("journal_guides")
