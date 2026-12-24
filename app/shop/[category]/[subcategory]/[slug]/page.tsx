@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
@@ -10,6 +12,15 @@ import ProductGallery from "@/components/ProductGallery";
 import FunnelTracker from "@/components/FunnelTracker";
 import { MetaViewContent } from "@/components/MetaPixel";
 import WishlistButton from "@/components/WishlistButton";
+import JsonLd from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  pageMetadata,
+  productDescription,
+  productJsonLd,
+  productTitle,
+  truncate,
+} from "@/lib/seo";
 
 /* ─── Display name maps ───────────────────────────────── */
 const CATEGORY_NAMES: Record<string, string> = {
@@ -25,6 +36,7 @@ const SUBCATEGORY_NAMES: Record<string, string> = {
   mandala: "Mandala Collection",
   ganesha: "Ganesha",
   lakshmi: "Lakshmi",
+  navagraha: "Navagraha Collection",
   rudraksh: "Rudraksh Mala",
   "rose-quartz": "Rose Quartz",
   diwali: "Diwali",
@@ -76,12 +88,44 @@ interface PageProps {
   params: { category: string; subcategory: string; slug: string };
 }
 
+const PRODUCT_COLS =
+  "id,slug,name,type,subcategory,collection,fragrance,price,description,short_description,bullet_points,image_url,image_urls,category,stock,is_visible,created_at,variant_group,variant_label";
+
+// Shared by generateMetadata and the page, so each visit reads the product once
+const getProduct = cache((slug: string) =>
+  createServerClient().from("products").select(PRODUCT_COLS).eq("slug", slug).single()
+);
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { category, subcategory, slug } = params;
+  if (UUID_RE.test(slug)) return {};
+
+  const [{ data }, { data: custom }] = await Promise.all([
+    getProduct(slug),
+    createServerClient()
+      .from("products")
+      .select("meta_title,meta_description")
+      .eq("slug", slug)
+      .single(),
+  ]);
+  const product = data as DbProduct | null;
+  if (!product || !product.is_visible || product.category !== category) return {};
+
+  // Text typed into the admin's Meta Title / Meta Description fields always wins
+  return pageMetadata(
+    {
+      title: custom?.meta_title?.trim() || productTitle(product),
+      description: custom?.meta_description?.trim() || truncate(productDescription(product)),
+    },
+    `/shop/${category}/${getSubcategorySlug(product) || subcategory}/${slug}`,
+    product.image_url ? [product.image_url] : undefined
+  );
+}
+
 export default async function ProductDetailPage({ params }: PageProps) {
   const { category, subcategory, slug } = params;
 
   const supabase = createServerClient();
-  const cols =
-    "id,slug,name,type,subcategory,collection,fragrance,price,description,short_description,bullet_points,image_url,image_urls,category,stock,is_visible,created_at,variant_group,variant_label";
 
   // ── UUID redirect: old links like /shop/candle/mandala/{uuid} → 301 to slug URL ──
   if (UUID_RE.test(slug)) {
@@ -100,7 +144,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   // ── Normal slug lookup ──
   const [productRes, catVisRes, collVisRes] = await Promise.all([
-    supabase.from("products").select(cols).eq("slug", slug).single(),
+    getProduct(slug),
     supabase
       .from("category_visibility")
       .select("is_visible")
@@ -156,7 +200,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
   // Fetch related products
   const relatedRes = await supabase
     .from("products")
-    .select(cols)
+    .select(PRODUCT_COLS)
     .eq("category", category)
     .eq("is_visible", true)
     .neq("id", product.id)
@@ -168,9 +212,19 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const subcategoryName = SUBCATEGORY_NAMES[subcategory] ?? subcategory;
   const detailLabel = buildDetailLabel(product);
   const inStock = product.stock > 0;
+  const productPath = `/shop/${category}/${getSubcategorySlug(product) || subcategory}/${slug}`;
 
   return (
     <div className="min-h-screen bg-black-plum">
+      <JsonLd data={productJsonLd(product, galleryImages, productPath)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Shop", path: "/shop" },
+          { name: categoryName, path: `/shop/${category}` },
+          { name: subcategoryName, path: `/shop/${category}/${subcategory}` },
+          { name: product.name, path: productPath },
+        ])}
+      />
       <FunnelTracker productId={product.id} />
       <MetaViewContent productId={product.id} price={product.price} />
 

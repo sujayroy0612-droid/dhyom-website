@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildGoogleFeed, productPageUrl } from "@/lib/feeds/google-products";
+import { productTitle } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
 
 const LINK_TIMEOUT_MS = 5000;
 
@@ -30,7 +33,7 @@ export async function GET() {
 
   const preview = items.slice(0, 3).map((p) => ({
     id:           p.id,
-    title:        [p.name, p.fragrance].filter(Boolean).join(" - ").slice(0, 150),
+    title:        productTitle(p).slice(0, 150),
     link:         productPageUrl(p),
     price:        `${(p.mrp && p.mrp > p.price ? p.mrp : p.price).toFixed(2)} INR`,
     sale_price:   p.mrp && p.mrp > p.price ? `${p.price.toFixed(2)} INR` : null,
@@ -51,7 +54,7 @@ export async function GET() {
       const check = await checkLink(url);
       return {
         id:     p.id,
-        title:  [p.name, p.fragrance].filter(Boolean).join(" - ").slice(0, 150),
+        title:  productTitle(p).slice(0, 150),
         url,
         status: check.status,
         ok:     check.ok,

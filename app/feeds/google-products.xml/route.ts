@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { buildGoogleFeed, productPageUrl } from "@/lib/feeds/google-products";
 import type { FeedProduct } from "@/lib/feeds/google-products";
+import { productTitle } from "@/lib/seo";
+
+// Without this the feed is frozen at build time and misses price and stock changes
+export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://www.dhyom.in";
 
@@ -34,18 +38,18 @@ const SUBCATEGORY_NAMES: Record<string, string> = {
 
 // Google Shopping taxonomy text paths
 const GOOGLE_CATEGORY: Record<string, string> = {
-  candle:             "Home & Garden > Decor > Candles & Home Fragrances > Candles",
+  candle:             "Home & Garden > Decor > Home Fragrances > Candles",
   idol:               "Home & Garden > Decor > Figurines",
   bracelet:           "Apparel & Accessories > Jewelry > Bracelets",
-  gift:               "Arts & Entertainment > Party & Celebration > Gift Giving > Gift Sets",
-  "pooja-essentials": "Home & Garden > Decor > Candles & Home Fragrances",
+  gift:               "Arts & Entertainment > Party & Celebration > Gift Giving",
+  "pooja-essentials": "Home & Garden > Decor > Home Fragrances",
 };
 
 const SUBCATEGORY_GOOGLE_CATEGORY: Record<string, string> = {
-  "incense-sticks": "Home & Garden > Decor > Candles & Home Fragrances > Incense",
-  "incense-cones":  "Home & Garden > Decor > Candles & Home Fragrances > Incense",
-  "ghee-batti":     "Home & Garden > Decor > Candles & Home Fragrances > Candles",
-  camphor:          "Home & Garden > Decor > Candles & Home Fragrances",
+  "incense-sticks": "Home & Garden > Decor > Home Fragrances > Incense",
+  "incense-cones":  "Home & Garden > Decor > Home Fragrances > Incense",
+  "ghee-batti":     "Home & Garden > Decor > Home Fragrances > Candles",
+  camphor:          "Home & Garden > Decor > Home Fragrances",
 };
 
 function xmlEscape(s: string): string {
@@ -108,7 +112,7 @@ export async function GET() {
     `    <lastBuildDate>${now}</lastBuildDate>\n`;
 
   for (const p of items) {
-    const title = [p.name, p.fragrance].filter(Boolean).join(" - ").slice(0, 150);
+    const title = productTitle(p).slice(0, 150);
 
     const rawDesc = [
       p.short_description ? stripHtml(p.short_description) : null,

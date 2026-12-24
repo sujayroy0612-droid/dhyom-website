@@ -5,8 +5,16 @@ import Image from "next/image";
 import { fetchSiteAssets } from "@/lib/supabase/site-assets";
 import { createServerClient } from "@/lib/supabase/server";
 import CardGrid from "@/components/CardGrid";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Shop — Dhyom" };
+export const metadata = pageMetadata(
+  {
+    title: "Shop Incense, Candles, Idols and Bracelets",
+    description:
+      "Incense sticks, scented candles, Ganesha idols, Navagraha bracelets and gift sets for the Indian home and pooja.",
+  },
+  "/shop"
+);
 
 const CATEGORIES = [
   {

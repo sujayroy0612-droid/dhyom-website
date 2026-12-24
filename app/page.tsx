@@ -13,6 +13,17 @@ import { createServerClient } from "@/lib/supabase/server";
 import { fetchSiteAssets, type SiteAssets } from "@/lib/supabase/site-assets";
 import type { DbProduct } from "@/lib/supabase/types";
 import HeroSlider, { type HeroSlide } from "@/components/HeroSlider";
+import JsonLd from "@/components/JsonLd";
+import { organizationJsonLd, pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata(
+  {
+    title: "Dhyom: Incense, Candles, Idols and Pooja Décor",
+    description:
+      "Eco-conscious incense sticks, scented candles, Ganesha idols and Navagraha bracelets for the Indian home. Gift hampers for weddings and festivals.",
+  },
+  "/"
+);
 
 /* ─── Category → asset key map ───────────────────────── */
 const CATEGORY_ASSET: Record<string, string> = {
@@ -224,6 +235,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={organizationJsonLd()} />
     {/* Preload mobile poster for slide 2 */}
     {mobilePosterUrl && (
       <link rel="preload" as="image" href={mobilePosterUrl} media="(max-width: 767px)" />

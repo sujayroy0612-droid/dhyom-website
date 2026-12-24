@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import FadeInView from "@/components/FadeInView";
+import { CATEGORY_SEO, pageMetadata } from "@/lib/seo";
 
 /* ─── Subcategory data per category ───────────────────── */
 const SUBCATEGORIES: Record<
@@ -72,6 +74,11 @@ export function generateStaticParams() {
 
 interface PageProps {
   params: { category: string };
+}
+
+export function generateMetadata({ params }: PageProps): Metadata {
+  const seo = CATEGORY_SEO[params.category];
+  return seo ? pageMetadata(seo, `/shop/${params.category}`) : {};
 }
 
 export default function CategoryPage({ params }: PageProps) {

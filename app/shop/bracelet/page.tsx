@@ -5,19 +5,10 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import type { DbProduct } from "@/lib/supabase/types";
 import FadeInView from "@/components/FadeInView";
+import { CATEGORY_SEO, pageMetadata } from "@/lib/seo";
 import BraceletPageClient from "./BraceletPageClient";
 
-export const metadata: Metadata = {
-  title: "Spiritual Bracelets — Dhyom",
-  description:
-    "Nine sacred stones, each aligned to a ruling planet. Find yours through your Mulank — the numerology of your birth day.",
-  openGraph: {
-    title: "Spiritual Bracelets — Dhyom",
-    description:
-      "Enter the day you were born to discover your Graha and the bracelet aligned to it.",
-    url: "https://www.dhyom.in/shop/bracelet",
-  },
-};
+export const metadata: Metadata = pageMetadata(CATEGORY_SEO.bracelet, "/shop/bracelet");
 
 export default async function BraceletPage() {
   const supabase = createServerClient();

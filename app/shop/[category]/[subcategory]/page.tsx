@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
@@ -7,6 +8,7 @@ import type { DbProduct } from "@/lib/supabase/types";
 import ProductCard from "@/components/ProductCard";
 import FadeInView from "@/components/FadeInView";
 import BulkGiftingTrigger from "@/components/BulkGiftingTrigger";
+import { SUBCATEGORY_SEO, pageMetadata } from "@/lib/seo";
 
 /* ─── Static metadata ─────────────────────────────────── */
 const CATEGORY_NAMES: Record<string, string> = {
@@ -92,6 +94,15 @@ function getSubcategorySlug(p: DbProduct): string {
 /* ─── Page ────────────────────────────────────────────── */
 interface PageProps {
   params: { category: string; subcategory: string };
+}
+
+export function generateMetadata({ params }: PageProps): Metadata {
+  const { category, subcategory } = params;
+  const isValid = VALID_PARAMS.some(
+    (p) => p.category === category && p.subcategory === subcategory
+  );
+  const seo = SUBCATEGORY_SEO[subcategory];
+  return isValid && seo ? pageMetadata(seo, `/shop/${category}/${subcategory}`) : {};
 }
 
 export default async function SubcategoryPage({ params }: PageProps) {

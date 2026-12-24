@@ -2,8 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { fetchSiteAssets } from "@/lib/supabase/site-assets";
 import FragranceForm from "./FragranceForm";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = pageMetadata(
+  {
+    title: "What Your Fragrance Says About You: Free Guide",
+    description:
+      "A free guide to the personality behind each Dhyom fragrance. Enter your email and find yours.",
+  },
+  "/fragrance-guide"
+);
 
 export default async function FragranceGuidePage() {
   const assets = await fetchSiteAssets().catch(() => ({}));
