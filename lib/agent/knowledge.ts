@@ -32,7 +32,7 @@ Incense cones: discontinued. Suggest the incense sticks.
 Ghee batti, camphor, rudraksh and Lakshmi idols: not currently sold.
 Nakshatra Jar Candle: 200 g, up to 40 hours, natural soy wax, hand-poured, etched glass jar that casts star shadows. Lavender, Sandalwood, Vanilla, Coffee, Citrus.
 Mandala Tin Candle: 120 g, up to 20 hours, natural soy wax, hand-poured, reusable travel tin. Lavender, Sandalwood, Coffee, Citrus.
-Ganesha idol: 5 inches tall, polyresin, Pink or Green. The only idol sold.
+Ganesha idol: polyresin, Pink or Green. The Green one is about 4 inches tall; the height of the Pink one is not confirmed. The only idol sold.
 Navagraha bracelets: adjustable, fit all wrists. Stone and graha: Labradorite Ketu, Green Aventurine Budh, Carnelian Mangal, Rainbow Moonstone Chandra, Smoky Quartz Rahu, Amethyst Shani, Clear Quartz Shukra, Red Garnet Surya, Citrine Guru.
 Build Your Own Hamper: choose products, a gift box and a personal message at /build-your-hamper. Starts at ₹999.
 Bulk, corporate and wedding gifting: on enquiry through the team.
