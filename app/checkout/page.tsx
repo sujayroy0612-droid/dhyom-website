@@ -8,6 +8,7 @@ import { useCart } from "@/lib/cart/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/funnel/track";
+import type { Quote } from "@/lib/checkout/pricing";
 
 type SavedAddress = {
   id: string; label?: string; customer_name: string; phone?: string;
@@ -113,7 +114,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, totalItems, hydrated, clearCart } = useCart();
+  const { items, subtotal, totalItems, hydrated, clearCart, updatePrices } = useCart();
   const { user, loading: authLoading } = useAuth();
 
   /* ── Step A state ── */
@@ -210,6 +211,9 @@ export default function CheckoutPage() {
     });
   }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Set when the server's shipping rate differs from the one worked out here.
+  const [serverRate, setServerRate] = useState<{ pincode: string; rate: number } | null>(null);
+
   function calcShippingRate(pincode: string): number | null {
     if (!shippingZones.length || !shippingRates.length) return null;
     const prefix = pincode.slice(0, 2);
@@ -225,9 +229,8 @@ export default function CheckoutPage() {
 
   const isFreeShip     = freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
   const calculatedRate = /^\d{6}$/.test(form.pincode.trim()) ? calcShippingRate(form.pincode.trim()) : null;
-  const baseRate       = calculatedRate ?? shippingFee;
+  const baseRate       = serverRate?.pincode === form.pincode.trim() ? serverRate.rate : calculatedRate ?? shippingFee;
   const shippingCost   = isFreeShip ? 0 : baseRate;
-  const actualShippingCost = baseRate;
   const codFeeApplied  = paymentType === "partial_cod" ? COD_FEE : 0;
   const fullPaymentTotal = subtotal + shippingCost;
   const total          = fullPaymentTotal + codFeeApplied;
@@ -306,29 +309,31 @@ export default function CheckoutPage() {
       shipping_state: form.state,
       shipping_pincode: form.pincode.trim(),
       order_notes: form.notes.trim() || null,
-      items: JSON.parse(JSON.stringify(items)),
-      subtotal,
-      shipping_fee: shippingCost,
-      actual_shipping_cost: actualShippingCost,
-      preferred_courier_id: null,
-      discount: 0,
-      total,
-      payment_method: "online",
-      payment_type: paymentType,
-      cod_convenience_fee: codFeeApplied,
-      amount_paid_online: amountToCharge,
-      amount_due_cod: amountDueCod,
-      order_status: "pending",
     };
 
     try {
       const res = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: amountToCharge, orderNumber }),
+        body: JSON.stringify({
+          orderNumber, items, pincode: form.pincode.trim(), paymentType, expectedAmount: amountToCharge,
+        }),
       });
-      if (!res.ok) { const body = await res.json(); throw new Error(body.error ?? "Failed to create payment order"); }
-      const { razorpayOrderId } = await res.json();
+      const created = await res.json() as { razorpayOrderId: string; quote?: Quote; error?: string };
+      if (res.status === 409) {
+        // Nothing was charged. Show the up-to-date prices so the customer can decide.
+        if (created.quote) {
+          updatePrices(created.quote.items);
+          setFreeShippingThreshold(created.quote.freeShippingThreshold);
+          setServerRate({ pincode: form.pincode.trim(), rate: created.quote.shippingRate });
+        }
+        setPaymentError(created.error ?? "Please check your cart and try again.");
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok || !created.quote) throw new Error(created.error ?? "Failed to create payment order");
+      const { razorpayOrderId } = created;
+      const paidItems = created.quote.items;
       const loaded = await loadRazorpay();
       if (!loaded) throw new Error("gateway-unavailable");
 
@@ -351,30 +356,7 @@ export default function CheckoutPage() {
               razorpayOrderId:   response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
-              base,
-              amountToCharge,
-              notifyData: {
-                orderNumber,
-                customerName:    base.customer_name,
-                firstName:       base.first_name,
-                lastName:        base.last_name,
-                phone:           base.phone,
-                email:           base.email,
-                address:         base.address,
-                shippingStreet:  base.shipping_street,
-                shippingCity:    base.shipping_city,
-                shippingState:   base.shipping_state,
-                shippingPincode: base.shipping_pincode,
-                items:           base.items,
-                subtotal:        base.subtotal,
-                shippingFee:          base.shipping_fee,
-                total:                base.total,
-                paymentStatus:        paymentType === "partial_cod" ? "Partial COD (50% paid online)" : "Paid (Razorpay)",
-                paymentType,
-                amountPaidOnline:     amountToCharge,
-                amountDueCod,
-                preferredCourierId:   null,
-              },
+              base: { ...base, items: paidItems },
             }),
           });
           if (!verifyRes.ok) {
@@ -384,11 +366,11 @@ export default function CheckoutPage() {
           }
           trackEvent("purchase_completed");
           if (typeof window !== "undefined" && window.fbq) {
-            const contentIds = (base.items as Array<{ id: string; isHamperBox?: boolean }>)
+            const contentIds = paidItems
               .filter(i => !i.isHamperBox)
               .map(i => i.id);
             window.fbq("track", "Purchase", {
-              value: base.total,
+              value: total,
               currency: "INR",
               content_ids: contentIds,
               content_type: "product",
