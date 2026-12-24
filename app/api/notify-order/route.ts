@@ -57,6 +57,8 @@ function buildText(data: {
   email: string;
   address: string;
   items: OrderItem[];
+  discount?: number;
+  couponCode?: string | null;
   total: number;
   paymentStatus: string;
   paymentType?: string;
@@ -77,6 +79,7 @@ function buildText(data: {
       (i) => `  ${i.name}${i.label ? ` (${i.label})` : ""} x${i.quantity} — ${inr(i.price * i.quantity)}`
     ),
     "",
+    ...(data.discount ? [`Discount${data.couponCode ? ` (${data.couponCode})` : ""}: -${inr(data.discount)}`] : []),
     `Total: ${inr(data.total)}`,
     ...(data.paymentType === "partial_cod"
       ? [
@@ -98,6 +101,8 @@ function buildHtml(data: {
   email: string;
   address: string;
   items: OrderItem[];
+  discount?: number;
+  couponCode?: string | null;
   total: number;
   paymentStatus: string;
   paymentType?: string;
@@ -161,6 +166,11 @@ function buildHtml(data: {
         </thead>
         <tbody>${itemRows}</tbody>
         <tfoot>
+          ${data.discount ? `
+          <tr>
+            <td colspan="2" style="padding:10px 10px 0;text-align:right;font-size:12px;color:#888;">Discount${data.couponCode ? ` (${data.couponCode})` : ""}</td>
+            <td style="padding:10px 10px 0;text-align:right;font-size:13px;">-${inr(data.discount)}</td>
+          </tr>` : ""}
           <tr>
             <td colspan="2" style="padding:10px 10px 4px;text-align:right;font-size:13px;font-weight:bold;">Total</td>
             <td style="padding:10px 10px 4px;text-align:right;font-size:15px;font-weight:bold;">${inr(data.total)}</td>
@@ -263,6 +273,7 @@ function buildCustomerHtml(data: {
   customerName:      string;
   items:             OrderItem[];
   subtotal:          number;
+  discount:          number;
   shippingFee:       number;
   total:             number;
   paymentType?:      string | null;
@@ -315,6 +326,10 @@ function buildCustomerHtml(data: {
       <p style="margin:0 0 12px;color:rgba(196,163,115,0.50);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;font-family:Arial,sans-serif;border-bottom:1px solid rgba(196,163,115,0.12);padding-bottom:8px;">Your Order</p>
       <table width="100%" cellpadding="0" cellspacing="0">
         ${itemRows}
+        ${data.discount > 0 ? `<tr>
+          <td style="padding:10px 0;border-bottom:1px solid rgba(196,163,115,0.10);color:rgba(245,237,224,0.50);font-size:13px;">Discount</td>
+          <td style="padding:10px 0;border-bottom:1px solid rgba(196,163,115,0.10);text-align:right;color:rgba(245,237,224,0.50);font-size:13px;">-${inr(data.discount)}</td>
+        </tr>` : ""}
         ${sf > 0 ? `<tr>
           <td style="padding:10px 0;border-bottom:1px solid rgba(196,163,115,0.10);color:rgba(245,237,224,0.50);font-size:13px;">Shipping</td>
           <td style="padding:10px 0;border-bottom:1px solid rgba(196,163,115,0.10);text-align:right;color:rgba(245,237,224,0.50);font-size:13px;">${inr(sf)}</td>
@@ -374,6 +389,7 @@ async function sendCustomerConfirmation(data: {
   phone:             string;
   items:             OrderItem[];
   subtotal:          number;
+  discount:          number;
   shippingFee:       number;
   total:             number;
   paymentType?:      string | null;
@@ -405,7 +421,7 @@ async function sendCustomerConfirmation(data: {
       } else {
         const { data: invNum } = await sb.rpc("generate_invoice_number");
         if (invNum) {
-          const sub           = Number(data.subtotal ?? 0);
+          const sub           = Number(data.subtotal ?? 0) - data.discount;
           const sf            = Number(data.shippingFee ?? 0);
           const taxable_value = Math.round((sub / 1.05) * 100) / 100;
           const gst_amount    = Math.round((sub - taxable_value) * 100) / 100;
@@ -573,7 +589,7 @@ export async function POST(req: NextRequest) {
       orderNumber, customerName, phone, email, address, items, total,
       paymentStatus, paymentType, amountPaidOnline, amountDueCod,
       firstName, lastName, shippingStreet, shippingCity, shippingState, shippingPincode,
-      subtotal, shippingFee, preferredCourierId,
+      subtotal, discount, couponCode, shippingFee, preferredCourierId,
     } = body;
 
     if (!orderNumber) {
@@ -591,7 +607,7 @@ export async function POST(req: NextRequest) {
 
     const resend = new Resend(apiKey);
     const fromEmail = process.env.RESEND_FROM_EMAIL ?? "hello@dhyom.in";
-    const orderData = { orderNumber, customerName, phone, email, address, items, total, paymentStatus, paymentType, amountPaidOnline, amountDueCod };
+    const orderData = { orderNumber, customerName, phone, email, address, items, discount, couponCode, total, paymentStatus, paymentType, amountPaidOnline, amountDueCod };
 
     const { error } = await resend.emails.send({
       from:    `Dhyom <${fromEmail}>`,
@@ -626,6 +642,7 @@ export async function POST(req: NextRequest) {
         orderNumber, customerName, email, phone,
         items:           items ?? [],
         subtotal:        subtotal ?? 0,
+        discount:        discount ?? 0,
         shippingFee:     shippingFee ?? 0,
         total, paymentType, amountPaidOnline, amountDueCod,
         shippingStreet:  shippingStreet  ?? address ?? "",
@@ -667,6 +684,7 @@ export async function POST(req: NextRequest) {
       phone,
       items:           items ?? [],
       subtotal:        subtotal ?? 0,
+      discount:        discount ?? 0,
       shippingFee:     shippingFee ?? 0,
       total,
       paymentType,

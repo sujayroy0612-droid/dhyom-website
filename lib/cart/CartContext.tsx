@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useReducer, useEffect, useState, ReactNode } from "react";
+import type { Coupon } from "@/lib/checkout/discount";
 
 /* ── Cart item ────────────────────────────────────────── */
 export interface ProductCartItem {
@@ -122,6 +123,8 @@ interface CartContextValue {
   totalItems:        number;
   subtotal:          number;
   hydrated:          boolean;
+  coupon:            Coupon | null;
+  setCoupon:         (coupon: Coupon | null) => void;
   addItem:           (item: CartItem) => void;
   addItems:          (items: CartItem[]) => void;
   removeItem:        (cartItemId: string) => void;
@@ -134,10 +137,12 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "dhyom_cart_v1";
+const COUPON_KEY  = "dhyom_coupon_v1";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items,    dispatch]  = useReducer(reducer, []);
   const [hydrated, setHydrated] = useState(false);
+  const [coupon,   setCoupon]   = useState<Coupon | null>(null);
 
   useEffect(() => {
     try {
@@ -147,6 +152,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const normalised = parsed.map(normaliseLegacy).filter(Boolean) as CartItem[];
         dispatch({ type: "HYDRATE", items: normalised });
       }
+      const savedCoupon = localStorage.getItem(COUPON_KEY);
+      if (savedCoupon) setCoupon(JSON.parse(savedCoupon) as Coupon | null);
     } catch {}
     setHydrated(true);
   }, []);
@@ -155,6 +162,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
   }, [items, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try { localStorage.setItem(COUPON_KEY, JSON.stringify(coupon)); } catch {}
+  }, [coupon, hydrated]);
 
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
   const subtotal   = items.reduce((s, i) => s + i.price * i.quantity, 0);
@@ -165,10 +177,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   function removeHamperGroup(hamperGroupId: string)  { dispatch({ type: "REMOVE_HAMPER_GROUP", hamperGroupId }); }
   function setQuantity(cartItemId: string, qty: number) { dispatch({ type: "SET_QUANTITY",     cartItemId, quantity: qty }); }
   function updatePrices(latest: { cartItemId?: string; price: number }[]) { dispatch({ type: "UPDATE_PRICES", items: latest }); }
-  function clearCart()                               { dispatch({ type: "CLEAR" }); }
+  function clearCart()                               { dispatch({ type: "CLEAR" }); setCoupon(null); }
 
   return (
-    <CartContext.Provider value={{ items, totalItems, subtotal, hydrated, addItem, addItems, removeItem, removeHamperGroup, setQuantity, updatePrices, clearCart }}>
+    <CartContext.Provider value={{ items, totalItems, subtotal, hydrated, coupon, setCoupon, addItem, addItems, removeItem, removeHamperGroup, setQuantity, updatePrices, clearCart }}>
       {children}
     </CartContext.Provider>
   );

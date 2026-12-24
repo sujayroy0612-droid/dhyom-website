@@ -17,6 +17,7 @@ interface Order {
   order_notes: string | null;
   items: { id: string; name: string; price: number; quantity: number; label: string; imageUrl: string }[];
   subtotal: number;
+  discount: number | null;
   shipping_fee: number;
   total: number;
   payment_method: "cod" | "online";
@@ -141,7 +142,7 @@ export default function OrdersPage() {
       body: JSON.stringify({
         order_id:     order.id,
         order_number: order.order_number,
-        subtotal:     order.subtotal,
+        subtotal:     order.subtotal - (order.discount ?? 0),
         shipping_fee: order.shipping_fee ?? 0,
       }),
     });
@@ -180,7 +181,7 @@ export default function OrdersPage() {
         body: JSON.stringify({
           order_id:     order.id,
           order_number: order.order_number,
-          subtotal:     order.subtotal,
+          subtotal:     order.subtotal - (order.discount ?? 0),
           shipping_fee: order.shipping_fee ?? 0,
         }),
       });
@@ -496,6 +497,7 @@ export default function OrdersPage() {
               <Row label="Method"   value={selected.payment_type === "partial_cod" ? "Partial COD (50/50)" : selected.payment_method === "cod" ? "Cash on Delivery" : "Online (Razorpay)"} />
               <Row label="Status"   value={selected.payment_status} />
               <Row label="Subtotal" value={`₹${selected.subtotal.toLocaleString("en-IN")}`} />
+              {!!selected.discount && <Row label="Discount" value={`−₹${selected.discount.toLocaleString("en-IN")}`} />}
               <Row label="Shipping" value={`₹${selected.shipping_fee.toLocaleString("en-IN")}`} />
               <Row label="Total"    value={`₹${selected.total.toLocaleString("en-IN")}`} bold />
               {selected.payment_type === "partial_cod" && (

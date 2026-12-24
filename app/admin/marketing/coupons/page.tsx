@@ -60,7 +60,8 @@ export default function CouponsPage() {
       discount_value: Number(form.discount_value),
       campaign_tag: form.campaign_tag.trim() || null,
       usage_limit: form.usage_limit ? Number(form.usage_limit) : null,
-      valid_until: form.valid_until || null,
+      // Works until the end of that day in India.
+      valid_until: form.valid_until ? `${form.valid_until}T23:59:59+05:30` : null,
       active: true,
       times_used: 0,
     };
@@ -109,7 +110,10 @@ export default function CouponsPage() {
 );
 
 alter table coupons enable row level security;
-create policy "service role full access" on coupons using (true) with check (true);`}
+-- Put your admin login email here. Only that login can see or change coupons.
+create policy "admin manages coupons" on coupons for all to authenticated
+  using (auth.jwt() ->> 'email' = 'YOUR-ADMIN-EMAIL')
+  with check (auth.jwt() ->> 'email' = 'YOUR-ADMIN-EMAIL');`}
           </pre>
           {formError && (
             <p className="font-mono text-[rgba(200,80,80,0.70)] text-xs mt-4 break-all">

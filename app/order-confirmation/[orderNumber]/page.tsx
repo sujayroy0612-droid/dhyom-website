@@ -24,6 +24,7 @@ interface OrderRecord {
   order_notes: string | null;
   items: OrderItem[];
   subtotal: number;
+  discount: number | null;
   shipping_fee: number;
   total: number;
   payment_method: "cod" | "online";
@@ -171,6 +172,16 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
                 ₹{order.subtotal.toLocaleString("en-IN")}
               </span>
             </div>
+            {!!order.discount && (
+              <div className="flex justify-between items-baseline">
+                <span className="font-body font-light text-[rgba(245,237,224,0.45)] text-[0.85rem]">
+                  Discount
+                </span>
+                <span className="font-display text-ivory" style={{ fontSize: "0.85rem", letterSpacing: "0.04em" }}>
+                  −₹{order.discount.toLocaleString("en-IN")}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between items-baseline">
               <span className="font-body font-light text-[rgba(245,237,224,0.45)] text-[0.85rem]">
                 Shipping

@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart, ProductCartItem } from "@/lib/cart/CartContext";
-import { supabase } from "@/lib/supabase/client";
+import { discountFor, type Coupon } from "@/lib/checkout/discount";
 
 const DEFAULT_SHIPPING = 99;
 const DEFAULT_FREE_THRESHOLD = 1500;
@@ -15,19 +15,6 @@ interface BumpProduct {
   id: string; name: string; price: number; image_url: string | null;
   category: string; subcategory: string | null; collection: string | null;
   type: string; fragrance: string | null;
-}
-
-/* ─── Coupon ──────────────────────────────────────────── */
-interface CouponMeta { code: string; type: "percentage" | "fixed"; value: number; }
-type CouponState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "applied"; meta: CouponMeta }
-  | { status: "error"; message: string };
-
-function calcDiscount(meta: CouponMeta, subtotal: number): number {
-  if (meta.type === "percentage") return Math.round((subtotal * meta.value) / 100);
-  return Math.min(meta.value, subtotal);
 }
 
 /* ─── Regular product row ────────────────────────────── */
@@ -148,9 +135,10 @@ function HamperGroupSection({ items, onRemoveGroup, onQtyChange }: {
 /* ─── Page ─────────────────────────────────────────────── */
 export default function CartPage() {
   const router = useRouter();
-  const { items, subtotal, totalItems, removeItem, removeHamperGroup, setQuantity, addItem } = useCart();
+  const { items, subtotal, totalItems, removeItem, removeHamperGroup, setQuantity, addItem, coupon, setCoupon } = useCart();
   const [couponInput, setCouponInput] = useState("");
-  const [coupon, setCoupon] = useState<CouponState>({ status: "idle" });
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
   const [bumpProduct, setBumpProduct] = useState<BumpProduct | null>(null);
   const [bumpChecked, setBumpChecked] = useState(false);
   const [shippingFee,           setShippingFee]           = useState(DEFAULT_SHIPPING);
@@ -177,9 +165,8 @@ export default function CartPage() {
       .catch(() => setBumpProduct(null));
   }, [items]);
 
-  const couponMeta   = coupon.status === "applied" ? coupon.meta : null;
-  const discount     = couponMeta ? calcDiscount(couponMeta, subtotal) : 0;
   const bumpExtra    = bumpChecked && bumpProduct ? bumpProduct.price : 0;
+  const discount     = discountFor(coupon, subtotal + bumpExtra);
   const isFreeShip   = freeShippingThreshold > 0 && (subtotal - discount + bumpExtra) >= freeShippingThreshold;
   const shippingCost = isFreeShip ? 0 : shippingFee;
   const total        = subtotal - discount + shippingCost + bumpExtra;
@@ -205,23 +192,26 @@ export default function CartPage() {
   }
 
   async function handleApplyCoupon() {
-    const code = couponInput.trim().toUpperCase();
+    const code = couponInput.trim();
     if (!code) return;
-    setCoupon({ status: "loading" });
+    setCouponLoading(true);
+    setCouponError("");
     try {
-      const { data, error } = await supabase.from("coupons").select("*").eq("code", code).eq("active", true).single();
-      if (error || !data) { setCoupon({ status: "error", message: "This code is not valid." }); return; }
-      const now = new Date();
-      if (data.valid_from && new Date(data.valid_from) > now) { setCoupon({ status: "error", message: "This code is not yet active." }); return; }
-      if (data.valid_until && new Date(data.valid_until) < now) { setCoupon({ status: "error", message: "This code has expired." }); return; }
-      if (data.usage_limit !== null && data.times_used >= data.usage_limit) { setCoupon({ status: "error", message: "This code has reached its usage limit." }); return; }
-      setCoupon({ status: "applied", meta: { code: data.code, type: data.discount_type as "percentage" | "fixed", value: Number(data.discount_value) } });
+      const res = await fetch("/api/coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json() as { coupon?: Coupon; error?: string };
+      if (data.coupon) setCoupon(data.coupon);
+      else setCouponError(data.error ?? "This code is not valid.");
     } catch {
-      setCoupon({ status: "error", message: "Something went wrong. Please try again." });
+      setCouponError("Something went wrong. Please try again.");
     }
+    setCouponLoading(false);
   }
 
-  function handleRemoveCoupon() { setCoupon({ status: "idle" }); setCouponInput(""); }
+  function handleRemoveCoupon() { setCoupon(null); setCouponInput(""); }
 
   // Group items: standalone vs hamper groups
   const standaloneItems = items.filter(i => !i.hamperGroupId) as ProductCartItem[];
@@ -331,22 +321,22 @@ export default function CartPage() {
 
                 {/* Coupon input */}
                 <div className="flex flex-col gap-2">
-                  {coupon.status !== "applied" ? (
+                  {!coupon ? (
                     <>
                       <div className="flex gap-2">
                         <input
                           type="text" value={couponInput}
-                          onChange={(e) => { setCouponInput(e.target.value); if (coupon.status === "error") setCoupon({ status: "idle" }); }}
+                          onChange={(e) => { setCouponInput(e.target.value); setCouponError(""); }}
                           onKeyDown={(e) => { if (e.key === "Enter") handleApplyCoupon(); }}
                           placeholder="Coupon code"
                           className="flex-1 min-w-0 bg-[rgba(245,237,224,0.04)] border border-[rgba(196,163,115,0.20)] rounded-[3px] px-3 py-2 font-display text-ivory text-[0.68rem] tracking-[0.1em] uppercase placeholder:normal-case placeholder:tracking-normal placeholder:text-[rgba(245,237,224,0.22)] placeholder:font-body focus:outline-none focus:border-[rgba(196,163,115,0.45)] transition-colors duration-150"
                         />
-                        <button type="button" onClick={handleApplyCoupon} disabled={coupon.status === "loading" || !couponInput.trim()} className="px-4 font-display text-[0.58rem] tracking-[0.18em] uppercase text-brass border border-[rgba(196,163,115,0.28)] rounded-[3px] hover:bg-[rgba(196,163,115,0.07)] hover:border-[rgba(196,163,115,0.50)] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 focus-visible:outline-none whitespace-nowrap">
-                          {coupon.status === "loading" ? "···" : "Apply"}
+                        <button type="button" onClick={handleApplyCoupon} disabled={couponLoading || !couponInput.trim()} className="px-4 font-display text-[0.58rem] tracking-[0.18em] uppercase text-brass border border-[rgba(196,163,115,0.28)] rounded-[3px] hover:bg-[rgba(196,163,115,0.07)] hover:border-[rgba(196,163,115,0.50)] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 focus-visible:outline-none whitespace-nowrap">
+                          {couponLoading ? "···" : "Apply"}
                         </button>
                       </div>
-                      {coupon.status === "error" && (
-                        <p className="font-body font-light text-[rgba(220,80,80,0.75)] text-[0.78rem]">{coupon.message}</p>
+                      {couponError && (
+                        <p className="font-body font-light text-[rgba(220,80,80,0.75)] text-[0.78rem]">{couponError}</p>
                       )}
                     </>
                   ) : (
@@ -354,8 +344,8 @@ export default function CartPage() {
                       <div>
                         <p className="font-display text-[0.5rem] tracking-[0.16em] uppercase text-[rgba(196,163,115,0.50)] mb-0.5">Code applied</p>
                         <p className="font-display text-brass" style={{ fontSize: "0.7rem", letterSpacing: "0.06em" }}>
-                          {coupon.meta.code}
-                          <span className="text-[rgba(196,163,115,0.50)] ml-2">{coupon.meta.type === "percentage" ? `−${coupon.meta.value}%` : `−₹${coupon.meta.value}`}</span>
+                          {coupon.code}
+                          <span className="text-[rgba(196,163,115,0.50)] ml-2">{coupon.type === "percentage" ? `−${coupon.value}%` : `−₹${coupon.value}`}</span>
                         </p>
                       </div>
                       <button type="button" onClick={handleRemoveCoupon} aria-label="Remove coupon" className="text-[rgba(196,163,115,0.32)] hover:text-brass transition-colors duration-150 p-1 ml-2 flex-shrink-0">
@@ -365,7 +355,7 @@ export default function CartPage() {
                   )}
                 </div>
 
-                {coupon.status === "applied" && discount > 0 && (
+                {discount > 0 && (
                   <div className="flex justify-between items-baseline">
                     <span className="font-body font-light text-[rgba(245,237,224,0.45)] text-[0.9rem]">Discount</span>
                     <span className="font-display text-[rgba(110,195,130,0.80)]" style={{ fontSize: "0.9rem", letterSpacing: "0.04em" }}>−₹{discount.toLocaleString("en-IN")}</span>

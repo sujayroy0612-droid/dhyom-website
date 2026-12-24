@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { createClient } from "@supabase/supabase-js";
+import { discountFor, type Coupon } from "@/lib/checkout/discount";
 
 // Works out what a cart costs from the database. The browser's prices are only
 // ever compared with these, never charged.
@@ -26,6 +27,8 @@ export interface CartLine {
 export interface Quote {
   items: CartLine[];
   subtotal: number;
+  coupon: Coupon | null;
+  discount: number;
   /** Shipping rate for this pincode and weight, before free shipping is applied. */
   shippingRate: number;
   freeShippingThreshold: number;
@@ -89,7 +92,8 @@ function fullName({ name, variant_label }: ProductRow): string {
 export async function quoteCart(
   items: CartLine[],
   pincode: string,
-  paymentType: PaymentType
+  paymentType: PaymentType,
+  coupon: Coupon | null = null
 ): Promise<Quote> {
   const sb = adminClient();
   const idsOf = (lines: CartLine[]) => Array.from(new Set(lines.map((i) => i.id)));
@@ -148,14 +152,15 @@ export async function quoteCart(
   );
 
   const subtotal = priced.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const discount = discountFor(coupon, subtotal);
   const shippingRate = Number(rate?.rate ?? flatFee);
-  const shippingFee = freeShippingThreshold > 0 && subtotal >= freeShippingThreshold ? 0 : shippingRate;
+  const shippingFee = freeShippingThreshold > 0 && subtotal - discount >= freeShippingThreshold ? 0 : shippingRate;
   const codFee = paymentType === "partial_cod" ? COD_FEE : 0;
-  const total = subtotal + shippingFee + codFee;
+  const total = subtotal - discount + shippingFee + codFee;
   const amountNow = paymentType === "partial_cod" ? Math.round(total / 2) : total;
 
   return {
-    items: priced, subtotal, shippingRate, freeShippingThreshold, shippingFee, codFee,
+    items: priced, subtotal, coupon, discount, shippingRate, freeShippingThreshold, shippingFee, codFee,
     total, amountNow, amountDueCod: total - amountNow,
   };
 }

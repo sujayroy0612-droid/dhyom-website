@@ -12,12 +12,12 @@ function adminClient() {
   );
 }
 
-interface OrderItem { id: string; name: string; price: number; quantity: number; label?: string }
+interface OrderItem { id: string; name: string; price: number; quantity: number; label?: string; addOnPaymentId?: string }
 interface Order {
   id: string; order_number: string; first_name: string; last_name: string;
   email: string; phone: string; shipping_street: string; shipping_city: string;
   shipping_state: string; shipping_pincode: string; order_notes: string | null;
-  items: OrderItem[]; subtotal: number; shipping_fee: number; total: number;
+  items: OrderItem[]; subtotal: number; discount: number | null; shipping_fee: number; total: number;
   payment_method: "cod" | "online"; payment_status: string; created_at: string;
 }
 interface Invoice {
@@ -64,11 +64,23 @@ export default async function InvoicePage({ params }: { params: { orderNumber: s
   const ordDate      = fmtDate(o.created_at);
   const totalQty     = items.reduce((s, i) => s + i.quantity, 0);
   /* Per-item GST (GST-inclusive pricing: back-calculate taxable value) */
+  /* A coupon is shared across the lines it was used on, by value. Add-ons bought
+     after checkout were not discounted. GST is worked out on the reduced price. */
+  const discount     = Number(o.discount ?? 0);
+  const couponLines  = items.filter(i => !i.addOnPaymentId);
+  const couponBase   = couponLines.reduce((s, i) => s + i.price * i.quantity, 0);
+  const lastLine     = couponLines[couponLines.length - 1];
+  let   discountLeft = discount;
   const lineItems = items.map(item => {
     const gross    = r2(item.price * item.quantity);
-    const taxable  = r2(gross / 1.05);
-    const tax      = r2(gross - taxable);
-    return { ...item, gross, taxable, tax, total: gross };
+    const off      = item.addOnPaymentId || couponBase === 0 ? 0
+                   : item === lastLine ? r2(discountLeft)
+                   : r2(discount * gross / couponBase);
+    discountLeft  -= off;
+    const total    = r2(gross - off);
+    const taxable  = r2(total / 1.05);
+    const tax      = r2(total - taxable);
+    return { ...item, gross, off, taxable, tax, total };
   });
 
   const shippingFee  = Number(o.shipping_fee ?? 0);
@@ -199,7 +211,10 @@ export default async function InvoicePage({ params }: { params: { orderNumber: s
                     {item.label && <div style={{ color: "#555", fontSize: "8.5px" }}>{item.label}</div>}
                   </td>
                   <td style={{ ...td, textAlign: "center" }}>{item.quantity}</td>
-                  <td style={{ ...td, textAlign: "right" }}>{inr(item.gross)}</td>
+                  <td style={{ ...td, textAlign: "right" }}>
+                    {inr(item.gross)}
+                    {item.off > 0 && <div style={{ fontSize: "8px", color: "#666" }}>Discount −{inr(item.off)}</div>}
+                  </td>
                   <td style={{ ...td, textAlign: "right" }}>{inr(item.taxable)}</td>
                   {isIntraState ? (
                     <>

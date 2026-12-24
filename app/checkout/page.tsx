@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/funnel/track";
 import type { Quote } from "@/lib/checkout/pricing";
+import { discountFor } from "@/lib/checkout/discount";
 
 type SavedAddress = {
   id: string; label?: string; customer_name: string; phone?: string;
@@ -114,7 +115,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, subtotal, totalItems, hydrated, clearCart, updatePrices } = useCart();
+  const { items, subtotal, totalItems, hydrated, clearCart, updatePrices, coupon, setCoupon } = useCart();
   const { user, loading: authLoading } = useAuth();
 
   /* ── Step A state ── */
@@ -227,18 +228,19 @@ export default function CheckoutPage() {
     return row ? row.rate : null;
   }
 
-  const isFreeShip     = freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
+  const discount       = discountFor(coupon, subtotal);
+  const isFreeShip     = freeShippingThreshold > 0 && subtotal - discount >= freeShippingThreshold;
   const calculatedRate = /^\d{6}$/.test(form.pincode.trim()) ? calcShippingRate(form.pincode.trim()) : null;
   const baseRate       = serverRate?.pincode === form.pincode.trim() ? serverRate.rate : calculatedRate ?? shippingFee;
   const shippingCost   = isFreeShip ? 0 : baseRate;
   const codFeeApplied  = paymentType === "partial_cod" ? COD_FEE : 0;
-  const fullPaymentTotal = subtotal + shippingCost;
+  const fullPaymentTotal = subtotal - discount + shippingCost;
   const total          = fullPaymentTotal + codFeeApplied;
   // For partial COD: charge exactly 50% online, rest on delivery
   const amountToCharge       = paymentType === "partial_cod" ? Math.round(total / 2) : total;
   const amountDueCod         = paymentType === "partial_cod" ? total - amountToCharge : 0;
   // Stable preview for the radio label (computed regardless of selection)
-  const partialCodBaseTotal  = subtotal + shippingCost + COD_FEE;
+  const partialCodBaseTotal  = fullPaymentTotal + COD_FEE;
   const partialCodPreviewNow = Math.round(partialCodBaseTotal / 2);
 
   useEffect(() => {
@@ -316,13 +318,15 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          orderNumber, items, pincode: form.pincode.trim(), paymentType, expectedAmount: amountToCharge,
+          orderNumber, items, pincode: form.pincode.trim(), paymentType, couponCode: coupon?.code, expectedAmount: amountToCharge,
         }),
       });
-      const created = await res.json() as { razorpayOrderId: string; quote?: Quote; error?: string };
+      const created = await res.json() as { razorpayOrderId: string; quote?: Quote; error?: string; couponRejected?: boolean };
       if (res.status === 409) {
         // Nothing was charged. Show the up-to-date prices so the customer can decide.
+        if (created.couponRejected) setCoupon(null);
         if (created.quote) {
+          setCoupon(created.quote.coupon);
           updatePrices(created.quote.items);
           setFreeShippingThreshold(created.quote.freeShippingThreshold);
           setServerRate({ pincode: form.pincode.trim(), rate: created.quote.shippingRate });
@@ -677,6 +681,12 @@ export default function CheckoutPage() {
                     <span className="font-body font-light text-[rgba(245,237,224,0.48)] text-[0.87rem]">Subtotal</span>
                     <span className="font-display text-ivory" style={{ fontSize: "0.87rem", letterSpacing: "0.04em" }}>₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
+                  {coupon && discount > 0 && (
+                    <div className="flex justify-between items-baseline">
+                      <span className="font-body font-light text-[rgba(245,237,224,0.48)] text-[0.87rem]">Discount ({coupon.code})</span>
+                      <span className="font-display text-[rgba(110,195,130,0.80)]" style={{ fontSize: "0.87rem", letterSpacing: "0.04em" }}>−₹{discount.toLocaleString("en-IN")}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-baseline">
                     <span className="font-body font-light text-[rgba(245,237,224,0.48)] text-[0.87rem]">Shipping</span>
                     {isFreeShip ? (

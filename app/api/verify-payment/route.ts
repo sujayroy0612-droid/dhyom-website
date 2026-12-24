@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { adminClient, cartFingerprint, isCart, type PaymentType } from "@/lib/checkout/pricing";
+import { countCouponUse } from "@/lib/checkout/coupons";
 import { fetchRazorpayOrder, isPaymentSignatureValid } from "@/lib/checkout/razorpay";
 
 function sha256hex(value: string): string {
@@ -111,7 +112,7 @@ export async function POST(req: NextRequest) {
       shipping_fee:         Number(notes.shipping_fee),
       actual_shipping_cost: Number(notes.shipping_rate),
       preferred_courier_id: null,
-      discount:             0,
+      discount:             Number(notes.discount ?? 0),
       total,
       payment_method:       "online",
       payment_type:         paymentType,
@@ -153,6 +154,14 @@ export async function POST(req: NextRequest) {
       );
     } catch (stockErr) {
       console.error("[verify-payment] stock deduction error (non-fatal):", stockErr);
+    }
+
+    if (notes.coupon_code) {
+      try {
+        await countCouponUse(notes.coupon_code);
+      } catch (couponErr) {
+        console.error("[verify-payment] coupon count error (non-fatal):", couponErr);
+      }
     }
 
     // ── 5. Meta Conversions API — non-blocking, must never fail the order ──
@@ -197,6 +206,8 @@ export async function POST(req: NextRequest) {
         shippingPincode:    order.shipping_pincode,
         items,
         subtotal:           order.subtotal,
+        discount:           order.discount,
+        couponCode:         notes.coupon_code || null,
         shippingFee:        order.shipping_fee,
         total,
         paymentStatus:      paymentType === "partial_cod" ? "Partial COD (50% paid online)" : "Paid (Razorpay)",

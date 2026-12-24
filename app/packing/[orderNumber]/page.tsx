@@ -204,6 +204,12 @@ export default async function PackingSlipPage({ params }: { params: { orderNumbe
                 <td colSpan={2} style={{ textAlign: "right", fontWeight: "bold", borderTop: "2px solid #ccc" }}>Subtotal</td>
                 <td colSpan={2} style={{ textAlign: "right", fontWeight: "bold", borderTop: "2px solid #ccc" }}>₹{Number(order.subtotal ?? 0).toLocaleString("en-IN")}</td>
               </tr>
+              {Number(order.discount ?? 0) > 0 && (
+                <tr>
+                  <td colSpan={2} style={{ textAlign: "right" }}>Discount</td>
+                  <td colSpan={2} style={{ textAlign: "right" }}>−₹{Number(order.discount).toLocaleString("en-IN")}</td>
+                </tr>
+              )}
               {Number(order.shipping_fee ?? 0) > 0 && (
                 <tr>
                   <td colSpan={2} style={{ textAlign: "right" }}>Shipping</td>
