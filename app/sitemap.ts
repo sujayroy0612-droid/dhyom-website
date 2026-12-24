@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next";
 import { createServerClient } from "@/lib/supabase/server";
-import { fetchVisibleNavData } from "@/lib/supabase/visibility";
+import { SHOP_NAV } from "@/lib/nav";
 import { BASE_URL } from "@/lib/seo";
 import { publishedGuides } from "@/lib/traffic/guides";
 
@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createServerClient();
 
-  const [nav, guides, { data: products }] = await Promise.all([
-    fetchVisibleNavData(),
+  const [guides, { data: hiddenCategories }, { data: hiddenCollections }, { data: products }] = await Promise.all([
     publishedGuides(),
+    supabase.from("category_visibility").select("category").eq("is_visible", false),
+    supabase.from("collection_visibility").select("category, subcategory").eq("is_visible", false),
     supabase
       .from("products")
       .select("slug, category, collection, subcategory, created_at")
@@ -29,13 +30,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/contact`,            changeFrequency: "yearly",  priority: 0.3 },
   ];
 
-  // Products whose category and collection are both switched on in admin
-  const visibleCollections = new Set(
-    nav.flatMap((c) => c.subcategories.map((s) => `${c.category}/${s.slug}`))
-  );
+  // Hidden means switched off in admin. A collection with no row there is live, as on the shop pages.
+  const hidden = new Set([
+    ...(hiddenCategories ?? []).map((r) => r.category),
+    ...(hiddenCollections ?? []).map((r) => `${r.category}/${r.subcategory}`),
+  ]);
+  const nav = SHOP_NAV.filter((c) => !hidden.has(c.category)).map((c) => ({
+    ...c,
+    subcategories: c.subcategories.filter((s) => !hidden.has(`${c.category}/${s.slug}`)),
+  }));
   const liveProducts = (products ?? [])
     .map((p) => ({ ...p, path: `${p.category}/${p.collection ?? p.subcategory ?? ""}` }))
-    .filter((p) => visibleCollections.has(p.path));
+    .filter((p) => !hidden.has(p.category) && !hidden.has(p.path));
 
   // Category pages, plus collection pages that have something to show.
   // The wedding page is a hamper landing page, so it counts without products.
