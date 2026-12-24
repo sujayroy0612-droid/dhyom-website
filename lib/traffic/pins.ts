@@ -14,7 +14,8 @@ export interface Pin {
 /** Tall 2:3 image for Pinterest, made by Cloudinary from the product photo. */
 export function pinImage(photo: string, headline?: string): string {
   if (!photo.includes("res.cloudinary.com") || !photo.includes("/upload/")) return photo;
-  const steps = ["c_fill,w_1000,h_1500,q_auto,f_jpg"];
+  // Padded, not cropped, so no product is cut off
+  const steps = ["c_pad,b_auto,w_1000,h_1500,q_auto,f_jpg"];
   // Commas, slashes, % and ? have special meaning inside a Cloudinary text layer
   const words = headline?.replace(/[,/%?#\\]/g, " ").replace(/\s+/g, " ").trim();
   if (words) {
