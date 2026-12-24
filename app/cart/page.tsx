@@ -8,7 +8,6 @@ import Image from "next/image";
 import { useCart, ProductCartItem } from "@/lib/cart/CartContext";
 import { discountFor, type Coupon } from "@/lib/checkout/discount";
 
-const DEFAULT_SHIPPING = 99;
 const DEFAULT_FREE_THRESHOLD = 1500;
 
 interface BumpProduct {
@@ -141,14 +140,12 @@ export default function CartPage() {
   const [couponError, setCouponError] = useState("");
   const [bumpProduct, setBumpProduct] = useState<BumpProduct | null>(null);
   const [bumpChecked, setBumpChecked] = useState(false);
-  const [shippingFee,           setShippingFee]           = useState(DEFAULT_SHIPPING);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(DEFAULT_FREE_THRESHOLD);
 
   useEffect(() => {
     fetch("/api/store-settings")
       .then(r => r.json())
-      .then((d: { shipping_fee?: string; free_shipping_threshold?: string }) => {
-        if (d.shipping_fee)            setShippingFee(Number(d.shipping_fee));
+      .then((d: { free_shipping_threshold?: string }) => {
         if (d.free_shipping_threshold) setFreeShippingThreshold(Number(d.free_shipping_threshold));
       })
       .catch(() => {});
@@ -168,8 +165,7 @@ export default function CartPage() {
   const bumpExtra    = bumpChecked && bumpProduct ? bumpProduct.price : 0;
   const discount     = discountFor(coupon, subtotal + bumpExtra);
   const isFreeShip   = freeShippingThreshold > 0 && (subtotal - discount + bumpExtra) >= freeShippingThreshold;
-  const shippingCost = isFreeShip ? 0 : shippingFee;
-  const total        = subtotal - discount + shippingCost + bumpExtra;
+  const total        = subtotal - discount + bumpExtra; // delivery depends on the pincode, so checkout adds it
 
   function handleCheckout() {
     if (bumpChecked && bumpProduct) {
@@ -370,11 +366,11 @@ export default function CartPage() {
                 )}
 
                 <div className="flex justify-between items-baseline">
-                  <span className="font-body font-light text-[rgba(245,237,224,0.52)] text-[0.9rem]">Shipping</span>
+                  <span className="font-body font-light text-[rgba(245,237,224,0.52)] text-[0.9rem]">Delivery</span>
                   {isFreeShip ? (
                     <span className="font-display text-[rgba(100,215,100,0.80)]" style={{ fontSize: "0.9rem", letterSpacing: "0.04em" }}>FREE</span>
                   ) : (
-                    <span className="font-display text-ivory" style={{ fontSize: "0.9rem", letterSpacing: "0.04em" }}>₹{shippingCost.toLocaleString("en-IN")}</span>
+                    <span className="font-body font-light text-[rgba(245,237,224,0.72)] text-[0.82rem] text-right">Calculated at checkout</span>
                   )}
                 </div>
 
@@ -390,7 +386,7 @@ export default function CartPage() {
                 <div className="h-px bg-[rgba(196,163,115,0.14)]" />
 
                 <div className="flex justify-between items-baseline">
-                  <span className="font-display text-ivory" style={{ fontSize: "0.88rem", letterSpacing: "0.08em" }}>Total</span>
+                  <span className="font-display text-ivory" style={{ fontSize: "0.88rem", letterSpacing: "0.08em" }}>{isFreeShip ? "Total" : "Total before delivery"}</span>
                   <span className="font-display text-brass" style={{ fontSize: "1.15rem", letterSpacing: "0.04em" }}>₹{total.toLocaleString("en-IN")}</span>
                 </div>
 
