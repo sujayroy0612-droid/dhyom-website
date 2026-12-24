@@ -64,6 +64,7 @@ type Action =
   | { type: "REMOVE_ITEM";         cartItemId: string }
   | { type: "REMOVE_HAMPER_GROUP"; hamperGroupId: string }
   | { type: "SET_QUANTITY";        cartItemId: string; quantity: number }
+  | { type: "UPDATE_PRICES";       items: { cartItemId?: string; price: number }[] }
   | { type: "CLEAR" };
 
 function reducer(state: CartItem[], action: Action): CartItem[] {
@@ -101,6 +102,12 @@ function reducer(state: CartItem[], action: Action): CartItem[] {
           : i
       );
 
+    case "UPDATE_PRICES":
+      return state.map(i => {
+        const latest = action.items.find(n => n.cartItemId === i.cartItemId);
+        return latest ? { ...i, price: latest.price } : i;
+      });
+
     case "CLEAR":
       return [];
 
@@ -120,6 +127,7 @@ interface CartContextValue {
   removeItem:        (cartItemId: string) => void;
   removeHamperGroup: (hamperGroupId: string) => void;
   setQuantity:       (cartItemId: string, quantity: number) => void;
+  updatePrices:      (items: { cartItemId?: string; price: number }[]) => void;
   clearCart:         () => void;
 }
 
@@ -156,10 +164,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   function removeItem(cartItemId: string)            { dispatch({ type: "REMOVE_ITEM",         cartItemId }); }
   function removeHamperGroup(hamperGroupId: string)  { dispatch({ type: "REMOVE_HAMPER_GROUP", hamperGroupId }); }
   function setQuantity(cartItemId: string, qty: number) { dispatch({ type: "SET_QUANTITY",     cartItemId, quantity: qty }); }
+  function updatePrices(latest: { cartItemId?: string; price: number }[]) { dispatch({ type: "UPDATE_PRICES", items: latest }); }
   function clearCart()                               { dispatch({ type: "CLEAR" }); }
 
   return (
-    <CartContext.Provider value={{ items, totalItems, subtotal, hydrated, addItem, addItems, removeItem, removeHamperGroup, setQuantity, clearCart }}>
+    <CartContext.Provider value={{ items, totalItems, subtotal, hydrated, addItem, addItems, removeItem, removeHamperGroup, setQuantity, updatePrices, clearCart }}>
       {children}
     </CartContext.Provider>
   );

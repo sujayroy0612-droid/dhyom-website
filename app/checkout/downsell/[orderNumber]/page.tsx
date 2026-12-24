@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
 
-interface RzpOptsDn { key: string; amount: number; currency: string; name: string; description: string; order_id: string; prefill: { name: string; email: string; contact: string }; theme: { color: string }; handler(r: { razorpay_payment_id: string }): void; modal: { ondismiss(): void } }
+interface RzpOptsDn { key: string; amount: number; currency: string; name: string; description: string; order_id: string; prefill: { name: string; email: string; contact: string }; theme: { color: string }; handler(r: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }): void; modal: { ondismiss(): void } }
 type RzpConstructorDn = new (o: RzpOptsDn) => { open(): void };
 
 function loadRazorpay(): Promise<boolean> {
@@ -89,7 +89,7 @@ export default function DownsellPage() {
       const orderRes = await fetch("/api/create-order", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ amount: product.price, orderNumber: order.order_number }),
+        body:    JSON.stringify({ orderNumber: order.order_number, addOnProductId: product.id, expectedAmount: product.price }),
       });
       if (!orderRes.ok) throw new Error("payment-init");
       const { razorpayOrderId } = await orderRes.json();
@@ -110,7 +110,12 @@ export default function DownsellPage() {
           const addRes = await fetch("/api/create-upsell-order", {
             method:  "POST",
             headers: { "Content-Type": "application/json" },
-            body:    JSON.stringify({ order, product, razorpay_payment_id: response.razorpay_payment_id }),
+            body:    JSON.stringify({
+              orderNumber:       order.order_number,
+              razorpayOrderId:   response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            }),
           });
           if (!addRes.ok) {
             setErr(`Payment received (ID: ${response.razorpay_payment_id}) but order update failed. Please contact us.`);
