@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase/client";
 
 interface RzpOpts { key: string; amount: number; currency: string; name: string; description: string; order_id: string; prefill: { name: string; email: string; contact: string }; theme: { color: string }; handler(r: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }): void; modal: { ondismiss(): void } }
 type RzpCtor = new (o: RzpOpts) => { open(): void };
@@ -21,21 +20,10 @@ function loadRazorpay(): Promise<boolean> {
 
 interface OriginalOrder {
   order_number: string;
-  first_name: string;
-  last_name: string;
   customer_name: string;
   email: string;
   phone: string;
-  address: string;
-  shipping_street: string;
-  shipping_city: string;
-  shipping_state: string;
-  shipping_pincode: string;
   items: Array<{ id: string; name: string; price: number; quantity: number; category?: string; label: string; imageUrl: string }>;
-  payment_method: "cod" | "online";
-  subtotal: number;
-  total: number;
-  shipping_fee: number;
 }
 
 interface OfferProduct {
@@ -59,16 +47,13 @@ export default function OTOPage() {
 
   useEffect(() => {
     async function load() {
-      const { data: o, error: oErr } = await supabase
-        .from("orders")
-        .select("order_number,first_name,last_name,customer_name,email,phone,address,shipping_street,shipping_city,shipping_state,shipping_pincode,items,payment_method,subtotal,total,shipping_fee")
-        .eq("order_number", orderNumber)
-        .single();
+      const orderRes = await fetch(`/api/order-offer/${encodeURIComponent(orderNumber)}`);
+      const { order: o } = await orderRes.json() as { order?: OriginalOrder };
 
-      if (oErr || !o) { router.replace(`/order-confirmation/${orderNumber}`); return; }
-      setOrder(o as OriginalOrder);
+      if (!o) { router.replace(`/order-confirmation/${orderNumber}`); return; }
+      setOrder(o);
 
-      const primaryProductId = ((o.items as {id?: string}[])[0]?.id) ?? "";
+      const primaryProductId = o.items[0]?.id ?? "";
       if (!primaryProductId) { router.replace(`/checkout/downsell/${orderNumber}`); return; }
 
       const funnelRes = await fetch(`/api/funnel-bump?stage=oto&productId=${encodeURIComponent(primaryProductId)}`);

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { createServerClient } from "@/lib/supabase/server";
+import { adminClient } from "@/lib/checkout/pricing";
 
 interface OrderItem {
   id: string;
@@ -43,7 +43,7 @@ interface PageProps {
 
 export default async function OrderConfirmationPage({ params }: PageProps) {
   const { orderNumber } = params;
-  const supabase = createServerClient();
+  const supabase = adminClient();
 
   const { data, error } = await supabase
     .from("orders")
