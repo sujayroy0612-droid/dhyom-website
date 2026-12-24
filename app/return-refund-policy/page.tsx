@@ -36,10 +36,10 @@ const divider = <div className="h-px bg-[rgba(196,163,115,0.10)]" />;
 
 export default function ReturnRefundPolicyPage() {
   return (
-    <PolicyLayout eyebrow="Legal" title="Return & Refund Policy" lastUpdated="14 August 2026">
+    <PolicyLayout eyebrow="Legal" title="Return & Refund Policy" lastUpdated="24 December 2026">
 
       <Section title="Replacement / Refund Window">
-        <p>We offer a 7-day replacement or refund window from the date of delivery.</p>
+        <p>We offer a 7-day replacement or refund window from the date of delivery. This includes unused items you have simply changed your mind about.</p>
       </Section>
 
       {divider}
@@ -47,7 +47,8 @@ export default function ReturnRefundPolicyPage() {
       <Section title="Eligibility">
         <Bullets items={[
           "Product must be unused, in its original packaging, and in the same condition you received it",
-          "Applies to: damaged items received, incorrect items shipped, or manufacturing defects",
+          "Applies to: damaged items received, incorrect items shipped, manufacturing defects, or a change of mind",
+          "For a change of mind, you pay the return courier charge",
           "Does not apply to: products damaged due to misuse after delivery, or change-of-mind returns on used items",
         ]} />
       </Section>

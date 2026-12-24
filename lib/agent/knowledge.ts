@@ -39,7 +39,7 @@ Bulk, corporate and wedding gifting: on enquiry through the team.
 
 Shipping: across India. Dispatched in 1 to 2 business days, usually delivered in 5 to 7 business days, longer around festivals. Free above the limit that calculate_total returns. Below it, the charge depends on the pincode and is shown at checkout before paying. If a pincode can't be served, checkout says so before payment. Tracking is sent by email or WhatsApp. International shipping: not known, ask the team.
 Payment: pay in full online, or pay 50% online now and 50% in cash on delivery, with a ₹10 convenience fee. Full cash on delivery is not available.
-Returns: replacement or refund within 7 days of delivery for damaged, wrong or defective items. The item must be unused and in its original packaging. Used items can't be returned for a change of mind. To claim, email dhyomecom@gmail.com with the order number and photos; the team replies within 2 business days. Refunds reach the original payment method 5 to 7 business days after approval.
+Returns: replacement or refund within 7 days of delivery for damaged, wrong or defective items, and for a change of mind. The item must be unused and in its original packaging. For a change of mind, the buyer pays the return courier. Used items can't be returned for a change of mind. To claim, email dhyomecom@gmail.com with the order number, and photos if there is a problem with the item; the team replies within 2 business days. Refunds reach the original payment method 5 to 7 business days after approval.
 Cancellation: only before dispatch, through the team.
 Contact: WhatsApp and phone +91 89869 95277, 9 AM to 6 PM. Email dhyomecom@gmail.com. Based in Patna, Bihar. Also sold on Amazon India.
 Packaging materials: not known, ask the team.
