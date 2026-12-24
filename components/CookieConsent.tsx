@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { settleWaitingEvents } from "@/lib/funnel/track";
 
 const CONSENT_KEY = "cookie-consent";
 
@@ -40,11 +41,13 @@ export default function CookieConsent() {
   function accept() {
     try { localStorage.setItem(CONSENT_KEY, "granted"); } catch {}
     applyGrant();
+    settleWaitingEvents(true);
     setVisible(false);
   }
 
   function reject() {
     try { localStorage.setItem(CONSENT_KEY, "denied"); } catch {}
+    settleWaitingEvents(false);
     setVisible(false);
   }
 

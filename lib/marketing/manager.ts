@@ -60,6 +60,7 @@ Free channels worth the owner's time, best first. Dhyom is in Patna, Bihar:
 
 Rules:
 - Use only the numbers given. Counts this small move by chance, so do not read a trend into a few visits, and say so when it matters. Never invent a number or a cause.
+- Visitor numbers count only people who accepted cookies, and counting started on 24 December 2026. Zero visitors before that date means "not counted", never "nobody came" and never growth since then.
 - A reply from a real person always comes first.
 - The 3 tasks together take at most 150 minutes for the week. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
 - WhatsApp posts and messages are sent by the owner by hand, only to people who have written to Dhyom or bought from it. Warm, short and personal, in simple English with natural Hindi words. Product facts come only from the product list. Give no prices, discounts, stock claims or delivery promises.
