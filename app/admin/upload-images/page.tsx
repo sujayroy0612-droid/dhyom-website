@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface Product {
   id: string;
@@ -75,7 +76,7 @@ export default function UploadImagesPage() {
     fd.append("file", compressed);
     fd.append("productId", product.id);
     fd.append("isPrimary", String(isPrimary));
-    const res = await fetch("/api/admin/upload-product-image", {
+    const res = await adminFetch("/api/admin/upload-product-image", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: fd,

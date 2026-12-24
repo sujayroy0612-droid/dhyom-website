@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 // ── Shared UI helpers ─────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ export default function ShippingSettingsPage() {
   const loadSettings = useCallback(async () => {
     setSettingsLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/admin/store-settings", {
+    const res = await adminFetch("/api/admin/store-settings", {
       headers: { authorization: `Bearer ${session?.access_token ?? ""}` },
     });
     if (res.ok) {
@@ -93,7 +94,7 @@ export default function ShippingSettingsPage() {
     if (isNaN(threshold) || threshold < 0) return setSettingsError("Free shipping threshold must be 0 or more.");
     setSaving(true); setSettingsError(""); setSaved(false);
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/admin/store-settings", {
+    const res = await adminFetch("/api/admin/store-settings", {
       method: "POST",
       headers: { "Content-Type": "application/json", authorization: `Bearer ${session?.access_token ?? ""}` },
       body: JSON.stringify({ shipping_fee: fee, free_shipping_threshold: threshold }),
@@ -114,7 +115,7 @@ export default function ShippingSettingsPage() {
 
   const loadRates = useCallback(async () => {
     setRatesLoading(true);
-    const res = await fetch("/api/admin/shipping-config");
+    const res = await adminFetch("/api/admin/shipping-config");
     const data = await res.json();
     if (!res.ok) { setRatesError(data.error); setRatesLoading(false); return; }
     setZones(data.zones ?? []);
@@ -136,7 +137,7 @@ export default function ShippingSettingsPage() {
 
   async function saveRate(id: string, rate: number) {
     setRates(prev => prev.map(r => r.id === id ? { ...r, rate } : r));
-    await fetch("/api/admin/shipping-config", {
+    await adminFetch("/api/admin/shipping-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "update_rate", id, rate }),
     });
@@ -144,7 +145,7 @@ export default function ShippingSettingsPage() {
 
   async function deleteZonePrefix(id: string) {
     setZones(prev => prev.filter(z => z.id !== id));
-    await fetch("/api/admin/shipping-config", {
+    await adminFetch("/api/admin/shipping-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete_zone_prefix", id }),
     });
@@ -155,7 +156,7 @@ export default function ShippingSettingsPage() {
     const zoneName = newZoneName.trim();
     if (!/^\d{2}$/.test(prefix) || !zoneName) return;
     setPrefixSaving(true);
-    const res = await fetch("/api/admin/shipping-config", {
+    const res = await adminFetch("/api/admin/shipping-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "add_zone_prefix", pincode_prefix: prefix, zone_name: zoneName }),
     });

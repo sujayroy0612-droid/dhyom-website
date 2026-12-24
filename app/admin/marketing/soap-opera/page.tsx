@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 type EmailRow = {
   id: string;
@@ -49,7 +50,7 @@ export default function SoapOperaPage() {
       if (!session) return;
       const tk = session.access_token;
       setToken(tk);
-      fetch("/api/admin/soap-opera", { headers: { Authorization: `Bearer ${tk}` } })
+      adminFetch("/api/admin/soap-opera", { headers: { Authorization: `Bearer ${tk}` } })
         .then(r => r.json())
         .then(data => {
           const emails: EmailRow[] = (data.emails ?? []).sort((a: EmailRow, b: EmailRow) =>
@@ -74,7 +75,7 @@ export default function SoapOperaPage() {
   async function save(id: string) {
     setSaving(s => ({ ...s, [id]: true }));
     const d = drafts[id];
-    const res = await fetch("/api/admin/soap-opera", {
+    const res = await adminFetch("/api/admin/soap-opera", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ id, subject: d.subject, preview_text: d.preview_text, body_html: d.body_html, body_text: d.body_text }),
@@ -88,7 +89,7 @@ export default function SoapOperaPage() {
     const email = testEmail.trim();
     if (!email) return;
     setTesting(t => ({ ...t, [id]: true }));
-    const res  = await fetch("/api/admin/soap-opera", {
+    const res  = await adminFetch("/api/admin/soap-opera", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ id, test_email: email }),

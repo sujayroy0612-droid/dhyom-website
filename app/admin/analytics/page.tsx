@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 interface Order {
   total: number;
@@ -89,7 +90,7 @@ export default function AnalyticsPage() {
     supabase.auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token ?? "";
       try {
-        const res = await fetch(`/api/admin/funnel?days=${days}`, {
+        const res = await adminFetch(`/api/admin/funnel?days=${days}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {

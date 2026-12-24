@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { adminFetch } from "@/lib/admin/fetch";
 
 // -- Types ------------------------------------------------------------------
 
@@ -115,7 +116,7 @@ export default function OfflineSalesPage() {
   const [formErr, setFormErr]     = useState("");
 
   useEffect(() => {
-    fetch("/api/admin/offline-sales/products")
+    adminFetch("/api/admin/offline-sales/products")
       .then(r => r.json())
       .then(d => { if (d.products) setProducts(d.products); })
       .catch(() => {});
@@ -127,7 +128,7 @@ export default function OfflineSalesPage() {
     if (filterFrom)    params.set("from", filterFrom);
     if (filterTo)      params.set("to",   filterTo);
     if (filterChannel) params.set("channel", filterChannel);
-    const res = await fetch(`/api/admin/offline-sales?${params}`);
+    const res = await adminFetch(`/api/admin/offline-sales?${params}`);
     const d   = await res.json();
     if (d.orders)  setOrders(d.orders);
     if (d.summary) setSummary(d.summary);
@@ -146,7 +147,7 @@ export default function OfflineSalesPage() {
 
   async function generateInvoice(orderId: string) {
     setInvoiceGenerating(prev => new Set(prev).add(orderId));
-    const res = await fetch("/api/admin/generate-offline-invoice", {
+    const res = await adminFetch("/api/admin/generate-offline-invoice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ offline_order_id: orderId }),
@@ -226,7 +227,7 @@ export default function OfflineSalesPage() {
     }));
 
     setSaving(true);
-    const res = await fetch("/api/admin/offline-sales", {
+    const res = await adminFetch("/api/admin/offline-sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -247,7 +248,7 @@ export default function OfflineSalesPage() {
   async function handleDelete(id: string) {
     if (!confirm("Delete this sale record?")) return;
     setDeleting(id);
-    await fetch("/api/admin/offline-sales", {
+    await adminFetch("/api/admin/offline-sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete", id }),

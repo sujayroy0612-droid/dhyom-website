@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 type Stats = {
   total: number;
@@ -44,7 +45,7 @@ export default function MarketingOverviewPage() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) { setLoading(false); return; }
-      fetch("/api/admin/marketing-overview", {
+      adminFetch("/api/admin/marketing-overview", {
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
         .then(r => r.json())

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -179,7 +180,7 @@ export default function CampaignsPage() {
       fd.append("file", file);
       fd.append("slug", form.slug || form.title || "guide");
       fd.append("id",   editing.id); // single atomic call: upload + DB write + verify
-      const res  = await fetch("/api/admin/upload-campaign-pdf", { method: "POST", body: fd });
+      const res  = await adminFetch("/api/admin/upload-campaign-pdf", { method: "POST", body: fd });
       const data = await res.json() as { ok?: boolean; url?: string; pdf_filename?: string; error?: string };
       if (!res.ok || !data.url) throw new Error(data.error ?? "Upload failed");
 
@@ -215,7 +216,7 @@ export default function CampaignsPage() {
       active:       form.active,
     };
 
-    const res  = await fetch("/api/admin/campaign-save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const res  = await adminFetch("/api/admin/campaign-save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const json = await res.json() as { ok?: boolean; error?: string };
 
     setSaving(false);
@@ -246,7 +247,7 @@ export default function CampaignsPage() {
       )
     )
       return;
-    const res = await fetch("/api/admin/campaign-delete", {
+    const res = await adminFetch("/api/admin/campaign-delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: c.id }),

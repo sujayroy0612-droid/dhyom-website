@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/admin/fetch";
 
 type Lead = {
   id: string;
@@ -77,7 +78,7 @@ export default function LeadsPage() {
     if (campaign_id) params.set("campaign_id", campaign_id);
     if (q)           params.set("search",      q);
 
-    const res  = await fetch(`/api/admin/leads?${params}`, {
+    const res  = await adminFetch(`/api/admin/leads?${params}`, {
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
     const data = await res.json();
@@ -105,7 +106,7 @@ export default function LeadsPage() {
     setDeleting(id);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setDeleting(null); return; }
-    await fetch("/api/admin/leads", {
+    await adminFetch("/api/admin/leads", {
       method: "DELETE",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ id }),

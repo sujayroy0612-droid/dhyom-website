@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     "Premium eco-conscious Indian home and pooja décor. Curated with reverence for tradition and the earth.",
   verification: {
     google: "90Szan0CE6iqh3pkeU0Q0iEcQga_M7TsBsEzjoHTHKg",
+    other: { "p:domain_verify": "5e30a820d15f08a637e43eeba532c7ac" }, // Pinterest
   },
 };
 
