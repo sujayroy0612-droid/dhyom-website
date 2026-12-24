@@ -246,7 +246,7 @@ export default function ShoppingAgent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-x-0 bottom-0 z-[60] flex h-[85dvh] focus:outline-none flex-col overflow-hidden rounded-t-[14px] border border-[rgba(196,163,115,0.30)] bg-black-plum shadow-[0_16px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-6 sm:right-5 sm:h-[min(620px,calc(100dvh-48px))] sm:w-[390px] sm:rounded-[14px]"
+            className="fixed inset-x-0 bottom-0 z-[10000] flex h-[85dvh] focus:outline-none flex-col overflow-hidden rounded-t-[14px] border border-[rgba(196,163,115,0.30)] bg-black-plum shadow-[0_16px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-6 sm:right-5 sm:h-[min(620px,calc(100dvh-48px))] sm:w-[390px] sm:rounded-[14px]"
           >
             <header className="flex items-center justify-between border-b border-[rgba(196,163,115,0.20)] bg-damson px-4 py-3">
               <h2 className="text-[1rem] text-ivory">Dhyom Assistant</h2>
