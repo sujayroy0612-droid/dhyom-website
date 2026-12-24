@@ -76,7 +76,15 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 
 type ProductRow = {
   id: string; name: string; price: number; hamper_price: number | null; weight_grams: number | null;
+  variant_label: string | null;
 };
+
+/** Adds the variant when the name leaves it out, so packing can tell a pink idol from a green one. */
+function fullName({ name, variant_label }: ProductRow): string {
+  return variant_label && !name.toLowerCase().includes(variant_label.toLowerCase())
+    ? `${name} (${variant_label})`
+    : name;
+}
 
 export async function quoteCart(
   items: CartLine[],
@@ -89,7 +97,7 @@ export async function quoteCart(
   const productIds = idsOf(items.filter((i) => !i.isHamperBox));
 
   const [productRes, boxRes, settingsRes, zoneRes, rateRes] = await Promise.all([
-    sb.from("products").select("id,name,price,hamper_price,weight_grams").in("id", productIds).eq("is_visible", true),
+    sb.from("products").select("id,name,price,hamper_price,weight_grams,variant_label").in("id", productIds).eq("is_visible", true),
     sb.from("hamper_boxes").select("id,name,price").in("id", boxIds).eq("is_active", true),
     sb.from("store_settings").select("key,value").in("key", ["shipping_fee", "free_shipping_threshold"]),
     sb.from("shipping_zones").select("zone_name").eq("pincode_prefix", pincode.slice(0, 2)).limit(1),
@@ -115,7 +123,7 @@ export async function quoteCart(
       !item.isHamperBox && item.hamperGroupId && boxedGroups.has(item.hamperGroupId)
         ? (row as ProductRow).hamper_price
         : null;
-    return { ...item, name: row.name, price: Number(hamperPrice ?? row.price) };
+    return { ...item, name: item.isHamperBox ? row.name : fullName(row as ProductRow), price: Number(hamperPrice ?? row.price) };
   });
 
   const settings = new Map(
