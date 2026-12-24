@@ -140,6 +140,13 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Shopping agent button: sits in the corner, and moves up while the cookie bar is showing. */
 .agent-launcher { bottom: 24px; }
+@keyframes agent-flicker {
+  0%, 100% { transform: scale(1) rotate(-1.5deg); }
+  40%      { transform: scale(0.95, 1.05) rotate(1.5deg); }
+  70%      { transform: scale(1.03, 0.96) rotate(0deg); }
+}
+.agent-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: agent-flicker 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .agent-flame { animation: none; } }
 body:has([data-cookie-bar]) .agent-launcher { bottom: 136px; }
 @media (min-width: 640px) {
   body:has([data-cookie-bar]) .agent-launcher { bottom: 84px; }
