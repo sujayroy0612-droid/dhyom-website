@@ -19,7 +19,7 @@ const FACTS: Record<string, ProductFacts> = {
       ["Burn time", "About 40 minutes per stick"],
       ["Made from", "Cow dung and natural oils, with a Panchagavya formula"],
       ["Charcoal", "None"],
-      ["Made by", "Hand-rolled"],
+      ["Finish", "Hand-rolled"],
       ["Fragrances", "Sandalwood and Lavender"],
     ],
     faq: [
