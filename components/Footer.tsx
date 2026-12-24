@@ -4,6 +4,7 @@ import Image from "next/image";
 const navLinks = [
   { label: "Home",    href: "/" },
   { label: "Shop",    href: "/shop" },
+  { label: "Journal", href: "/journal" },
   { label: "About",   href: "/about" },
   { label: "Contact", href: "/contact" },
 ];

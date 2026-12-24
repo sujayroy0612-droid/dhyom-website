@@ -2,14 +2,16 @@ import { MetadataRoute } from "next";
 import { createServerClient } from "@/lib/supabase/server";
 import { fetchVisibleNavData } from "@/lib/supabase/visibility";
 import { BASE_URL } from "@/lib/seo";
+import { publishedGuides } from "@/lib/traffic/guides";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createServerClient();
 
-  const [nav, { data: products }] = await Promise.all([
+  const [nav, guides, { data: products }] = await Promise.all([
     fetchVisibleNavData(),
+    publishedGuides(),
     supabase
       .from("products")
       .select("slug, category, collection, subcategory, created_at")
@@ -58,5 +60,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes];
+  // The journal is listed once it has something to read
+  const guideRoutes: MetadataRoute.Sitemap = guides.map((g) => ({
+    url: `${BASE_URL}/journal/${g.slug}`,
+    lastModified: g.published_at ? new Date(g.published_at) : undefined,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+  if (guides.length > 0) {
+    guideRoutes.unshift({ url: `${BASE_URL}/journal`, changeFrequency: "weekly", priority: 0.7 });
+  }
+
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...guideRoutes];
 }
