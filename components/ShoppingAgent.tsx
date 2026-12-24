@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/lib/cart/CartContext";
 import { trackEvent } from "@/lib/funnel/track";
-import type { AgentEvent, AgentProduct, ChatRequest } from "@/lib/agent/events";
+import { type AgentEvent, type AgentProduct, type ChatRequest, whatsappUrl } from "@/lib/agent/events";
 
 type Item =
   | { kind: "user" | "assistant"; text: string }
@@ -225,7 +225,7 @@ export default function ShoppingAgent() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open the Dhyom shopping assistant"
-          className="fixed bottom-[92px] right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-brass bg-damson text-brass shadow-[0_4px_20px_rgba(0,0,0,0.40)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
+          className="agent-launcher fixed right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-brass bg-damson text-brass shadow-[0_4px_20px_rgba(0,0,0,0.40)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
         >
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5Z" />
@@ -250,14 +250,24 @@ export default function ShoppingAgent() {
           >
             <header className="flex items-center justify-between border-b border-[rgba(196,163,115,0.20)] bg-damson px-4 py-3">
               <h2 className="text-[1rem] text-ivory">Dhyom Assistant</h2>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close chat"
-                className="-mr-2 flex h-11 w-11 items-center justify-center text-2xl text-ivory hover:text-brass focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass"
-              >
-                ×
-              </button>
+              <div className="flex items-center gap-1">
+                <a
+                  href={whatsappUrl("Hi! I have a question about Dhyom products.")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-11 items-center px-2 font-body text-[1rem] text-brass underline underline-offset-4 hover:text-ivory focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass"
+                >
+                  Chat on WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close chat"
+                  className="-mr-2 flex h-11 w-11 items-center justify-center text-2xl text-ivory hover:text-brass focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass"
+                >
+                  ×
+                </button>
+              </div>
             </header>
 
             <div

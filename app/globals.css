@@ -137,3 +137,10 @@ h1, h2, h3, h4, h5, h6 {
 .animate-marquee-paused {
   animation-play-state: paused;
 }
+
+/* Shopping agent button: sits in the corner, and moves up while the cookie bar is showing. */
+.agent-launcher { bottom: 24px; }
+body:has([data-cookie-bar]) .agent-launcher { bottom: 136px; }
+@media (min-width: 640px) {
+  body:has([data-cookie-bar]) .agent-launcher { bottom: 84px; }
+}
