@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { adminClient, cartFingerprint, isCart, type PaymentType } from "@/lib/checkout/pricing";
 import { countCouponUse } from "@/lib/checkout/coupons";
+import { cleanPhone } from "@/lib/customers/build";
+import { saveChoice } from "@/lib/customers/choices";
 import { fetchRazorpayOrder, isPaymentSignatureValid } from "@/lib/checkout/razorpay";
 
 function sha256hex(value: string): string {
@@ -161,6 +163,15 @@ export async function POST(req: NextRequest) {
         await countCouponUse(notes.coupon_code);
       } catch (couponErr) {
         console.error("[verify-payment] coupon count error (non-fatal):", couponErr);
+      }
+    }
+
+    const phone = cleanPhone(order.phone);
+    if (base.whatsapp_offers === true && phone) {
+      try {
+        await saveChoice(phone, "yes", "checkout");
+      } catch (choiceErr) {
+        console.error("[verify-payment] WhatsApp choice error (non-fatal):", choiceErr);
       }
     }
 

@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase/client";
 const NAV_MAIN = [
   { label: "Dashboard",    href: "/admin",                     icon: "▦" },
   { label: "Orders",       href: "/admin/orders",              icon: "≡" },
+  { label: "Customers",    href: "/admin/customers",           icon: "☺" },
   { label: "Products",     href: "/admin/products",            icon: "⊞" },
   { label: "Hamper Pricing", href: "/admin/hamper-pricing",    icon: "%" },
   { label: "Shipping",      href: "/admin/shipping",            icon: "⬡" },
@@ -79,8 +80,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // Marketing area provides its own layout/sidebar — pass through after auth
-  if (pathname.startsWith("/admin/marketing")) {
+  // These pages bring their own layout — pass through after auth
+  if (pathname.startsWith("/admin/marketing") || pathname.startsWith("/admin/customers")) {
     return <>{children}</>;
   }
 

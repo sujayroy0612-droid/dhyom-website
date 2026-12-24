@@ -36,7 +36,7 @@ const divider = <div className="h-px bg-[rgba(196,163,115,0.10)]" />;
 
 export default function PrivacyPolicyPage() {
   return (
-    <PolicyLayout eyebrow="Legal" title="Privacy Policy" lastUpdated="14 August 2026">
+    <PolicyLayout eyebrow="Legal" title="Privacy Policy" lastUpdated="24 December 2026">
 
       {/* Intro */}
       <p className="font-body font-light text-[rgba(245,237,224,0.55)] text-[0.95rem] leading-[1.9]">
@@ -60,6 +60,7 @@ export default function PrivacyPolicyPage() {
           "To process and deliver your orders",
           "To send order confirmations, shipping updates, and customer support communication",
           "To send occasional newsletters, only if you've opted in — you can unsubscribe anytime",
+          "To send offers on WhatsApp, only if you've agreed to them — reply STOP anytime to end them",
           "We do not sell or rent your personal information to third parties",
         ]} />
       </Section>
