@@ -129,8 +129,6 @@ export async function GET() {
     const mainImage   = optimizeImage(allImages[0]);
     const extraImages = allImages.slice(1, 11).map(optimizeImage);
 
-    const subcatKey = p.collection ?? p.subcategory ?? "";
-
     const lines: string[] = [
       `    <item>`,
       `      <g:id>${xmlEscape(p.id)}</g:id>`,
@@ -158,11 +156,6 @@ export async function GET() {
     if (p.variant_group) {
       lines.push(`      <g:item_group_id>${xmlEscape(p.variant_group)}</g:item_group_id>`);
     }
-    // Fragrance is the variant dimension for candles and incense
-    if (p.fragrance && (p.category === "candle" || subcatKey.includes("incense"))) {
-      lines.push(`      <g:color>${xmlEscape(p.fragrance)}</g:color>`);
-    }
-
     lines.push(`    </item>`);
     xml += lines.join("\n") + "\n";
   }
