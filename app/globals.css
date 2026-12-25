@@ -140,13 +140,20 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Shopping agent button: sits in the corner, and moves up while the cookie bar is showing. */
 .agent-launcher { bottom: 24px; }
-@keyframes agent-flicker {
-  0%, 100% { transform: scale(1) rotate(-1.5deg); }
-  40%      { transform: scale(0.95, 1.05) rotate(1.5deg); }
-  70%      { transform: scale(1.03, 0.96) rotate(0deg); }
+.agent-orb {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 45%, #3a2412 0%, #120b10 58%, #08070b 100%);
 }
-.agent-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: agent-flicker 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .agent-flame { animation: none; } }
+.agent-launcher .agent-orb { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(232, 184, 74, 0.35); }
+@keyframes agent-turn { to { transform: rotate(360deg); } }
+.agent-ring { transform-origin: 50px 50px; animation: agent-turn 14s linear infinite; }
+.agent-ring-back { animation-duration: 9s; animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .agent-ring { animation: none; } }
 body:has([data-cookie-bar]) .agent-launcher { bottom: 136px; }
 @media (min-width: 640px) {
   body:has([data-cookie-bar]) .agent-launcher { bottom: 84px; }

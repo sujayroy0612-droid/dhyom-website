@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import Diya from "@/components/Diya";
+import DhyomOrb from "@/components/DhyomOrb";
 import { useCart } from "@/lib/cart/CartContext";
 import { trackEvent } from "@/lib/funnel/track";
 import { type AgentEvent, type AgentProduct, type ChatRequest, whatsappUrl } from "@/lib/agent/events";
@@ -235,10 +235,10 @@ export default function ShoppingAgent() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask Dhyom: open the shopping assistant"
-          className="agent-launcher fixed right-5 z-50 flex h-[60px] w-[60px] items-center justify-center gap-2.5 rounded-full border border-brass bg-gradient-to-br from-velvet-wine to-damson text-brass shadow-[0_6px_24px_rgba(0,0,0,0.45)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory sm:w-auto sm:pl-4 sm:pr-6"
+          title="Ask Dhyom"
+          className="agent-launcher fixed right-5 z-50 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
         >
-          <Diya size={34} />
-          <span className="hidden font-body text-[1.15rem] font-semibold text-ivory sm:inline">Ask Dhyom</span>
+          <DhyomOrb size={68} />
         </button>
       )}
 
@@ -258,9 +258,7 @@ export default function ShoppingAgent() {
           >
             <header className="flex items-center justify-between border-b border-[rgba(196,163,115,0.25)] bg-gradient-to-r from-velvet-wine to-damson px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(196,163,115,0.55)] bg-black-plum text-brass">
-                  <Diya size={28} />
-                </span>
+                <DhyomOrb size={46} />
                 <div>
                   <h2 className="text-[1.05rem] leading-tight text-ivory">Ask Dhyom</h2>
                   <p className="font-body text-[0.95rem] leading-tight text-[rgba(245,237,224,0.80)]">AI shopping assistant</p>
@@ -299,7 +297,7 @@ export default function ShoppingAgent() {
               className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 font-body text-[1.1rem] font-normal leading-snug text-ivory"
             >
               <div className={items.length === 0 ? "flex flex-col items-center px-2 pb-2 text-center sm:pt-4 text-brass" : "sr-only"}>
-                <Diya size={64} />
+                <DhyomOrb size={92} />
                 <p className="mt-3 font-display text-[1.6rem] leading-tight text-ivory">Namaste</p>
                 <p className="mt-2 text-[1.15rem] text-[rgba(245,237,224,0.88)] [text-wrap:balance]">{GREETING}</p>
               </div>
@@ -360,7 +358,7 @@ export default function ShoppingAgent() {
                 }
               })}
 
-              {status && <p className="flex items-center gap-2 text-brass"><Diya size={26} />{status}…</p>}
+              {status && <p className="flex items-center gap-2 text-brass"><DhyomOrb size={30} />{status}…</p>}
             </div>
 
             <form
