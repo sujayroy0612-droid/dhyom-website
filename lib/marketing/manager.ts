@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { adminClient, loadCatalogue } from "@/lib/agent/catalogue";
 import type { CostMeter } from "@/lib/marketing/cost";
+import { googleNumbers } from "@/lib/marketing/google";
 import { daysAgo, latestPlan, leadsWith, must } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
 import type { Numbers, WeekPlan } from "@/lib/marketing/types";
@@ -63,6 +64,7 @@ Free channels worth the owner's time, best first. Dhyom is in Patna, Bihar:
 Rules:
 - Use only the numbers given. Counts this small move by chance, so do not read a trend into a few visits, and say so when it matters. Never invent a number or a cause.
 - Visitor numbers count only people who accepted cookies, and counting started on 24 December 2026. Zero visitors before that date means "not counted", never "nobody came" and never growth since then.
+- "google" holds Google Analytics and Google Search numbers. Analytics includes the owner's own visits and some bots. Use the sources to say which channel brings people, and the searches to learn what buyers look for. Its visitor count can differ a little from the website's own counter.
 - A reply from a real person always comes first. Next comes anything an agent needs from the owner that is blocking it.
 - The 3 tasks together take at most 150 minutes for the week. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
 - WhatsApp posts and messages are sent by the owner by hand, only to people who have written to Dhyom or bought from it. Warm, short and personal, in simple English with natural Hindi words. Product facts come only from the product list. Give no prices, discounts, stock claims or delivery promises.
@@ -153,9 +155,12 @@ export async function weeklyNumbers(): Promise<Numbers> {
 }
 
 export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numbers: Numbers }> {
-  const [numbers, team, last, drafts, replied, { products }] = await Promise.all([
+  const googleRead = googleNumbers();
+  const [numbers, team, google, last, drafts, replied, { products }] = await Promise.all([
     weeklyNumbers(),
-    teamReport(),
+    teamReport(googleRead),
+    // Without Google the week can still be planned, and the team line shows the problem
+    googleRead.catch(() => null),
     latestPlan(),
     leadsWith(["draft"]),
     leadsWith(["replied"]),
@@ -186,6 +191,12 @@ export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numb
           today: new Date().toLocaleDateString("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }),
           numbers,
           team: team.map(({ name, status, summary, needsYou, stale }) => ({ name, status, summary, needs_owner: needsYou, stale })),
+          google: google
+            ? {
+                analytics: google.analytics instanceof Error ? "could not be read" : google.analytics,
+                search: google.search instanceof Error ? "could not be read" : google.search,
+              }
+            : "not available",
           products: products.filter((p) => p.inStock).map((p) => `${p.name} (${p.label}). ${p.details}`),
           last_week_plan: last?.result.plan ?? "This is the first week.",
           outreach_emails_waiting_for_approval: drafts.length,

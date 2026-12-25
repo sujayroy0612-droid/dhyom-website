@@ -1,4 +1,5 @@
 import { adminClient } from "@/lib/agent/catalogue";
+import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
 import type { AgentLine, AgentStatus } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
@@ -112,6 +113,34 @@ async function customersLine(): Promise<AgentLine> {
   };
 }
 
+function googleLine(google: GoogleNumbers | null): AgentLine {
+  const line = {
+    key: "google",
+    name: "Google numbers",
+    job: "Shows where visitors come from and what people search on Google",
+    needsYou: null,
+    link: "https://analytics.google.com",
+    updatedAt: null,
+    stale: false,
+  };
+  if (!google) {
+    return { ...line, status: "off", summary: "Not connected yet.", needsYou: "Connect Google once, so your manager can read these numbers", link: null };
+  }
+  const { analytics, search } = google;
+  const parts: string[] = [];
+  const refused: string[] = [];
+  if (analytics instanceof Error) refused.push("Google Analytics");
+  else {
+    const { this_week, last_week } = analytics.visitors;
+    const from = analytics.visits_by_source.slice(0, 3).map((s) => `${s.source === "(direct) / (none)" ? "direct or unknown" : s.source} ${s.visits}`).join(", ");
+    parts.push(`Last 7 days: ${many(this_week, "visitor")}, ${last_week} the week before.${from && ` Visits by source: ${from}.`}`);
+  }
+  if (search instanceof Error) refused.push("Google Search");
+  else parts.push(`Google Search in 28 days: shown ${many(search.times_shown, "time")}, ${many(search.clicks, "click")}.`);
+  if (refused.length) parts.push(`${refused.join(" and ")} could not be read.`);
+  return { ...line, status: refused.length ? "problem" : "working", summary: parts.join(" ") };
+}
+
 function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLine {
   const { name, job, staleAfter } = REPORTING[key];
   if (!row) {
@@ -132,17 +161,18 @@ function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLin
 }
 
 /** One line per agent. Those on this website are read live, the others show their last report. */
-export async function teamReport(): Promise<AgentLine[]> {
+export async function teamReport(google: Promise<GoogleNumbers | null> = googleNumbers()): Promise<AgentLine[]> {
   const failed = (key: string, name: string) => (err: unknown): AgentLine => {
     console.error(`[marketing-team] ${key}`, err);
     return { key, name, job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
   };
-  const [reports, outreach, guides, website, customers] = await Promise.all([
+  const [reports, outreach, guides, website, customers, googleReport] = await Promise.all([
     adminClient().from("agent_reports").select("*"),
     outreachLine().catch(failed("outreach", "Outreach emails")),
     guidesLine().catch(failed("guides", "Search guides")),
     websiteLine().catch(failed("website", "Website and shop assistant")),
     customersLine().catch(failed("customers", "Customer list")),
+    google.then(googleLine).catch(failed("google", "Google numbers")),
   ]);
   const rows = must("Read agent reports", reports) as ReportRow[];
   const reported = (key: ReportingAgent) => reportedLine(key, rows.find((r) => r.agent === key));
@@ -156,5 +186,6 @@ export async function teamReport(): Promise<AgentLine[]> {
     reported("whatsapp_offers"),
     customers,
     website,
+    googleReport,
   ];
 }
