@@ -5,7 +5,7 @@ import Link from "next/link";
 
 const NAV = [
   { label: "Overview",          href: "/admin/marketing",                 icon: "▦" },
-  { label: "Weekly Agent",      href: "/admin/marketing-agent",           icon: "✦" },
+  { label: "Marketing Manager", href: "/admin/marketing-agent",           icon: "✦" },
   { label: "Leads",             href: "/admin/marketing/leads",           icon: "⊹" },
   { label: "Lead Magnets",      href: "/admin/marketing/campaigns",       icon: "◫" },
   { label: "Newsletter",        href: "/admin/marketing/newsletter",      icon: "✉" },
