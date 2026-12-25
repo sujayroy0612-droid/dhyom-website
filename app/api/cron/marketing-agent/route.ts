@@ -34,7 +34,7 @@ async function sendReport(updates: string[], team: AgentLine[]): Promise<void> {
     { heading: "New today", items: updates.map((text) => ({ name: "", text })) },
     { heading: "Your team", items: team.map((a) => ({ name: a.name, text: a.summary + quiet(a) })) },
   ].filter((s) => s.items.length > 0);
-  const page = { text: "Open your marketing page", url: `${BASE_URL}/admin/marketing-agent` };
+  const page = { text: "Open your marketing page", url: `${BASE_URL}/admin/marketing-agent#today` };
 
   let warning = "";
   try {

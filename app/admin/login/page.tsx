@@ -4,6 +4,12 @@ import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 
+/** Back to the admin page that asked for the login. Only our own admin pages are allowed. */
+function nextPage(): string {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "";
+  return /^\/admin(\/[\w-]+)*$/.test(next) ? next : "/admin";
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -20,7 +26,7 @@ export default function AdminLoginPage() {
       setError(authErr.message);
       setLoading(false);
     } else {
-      router.replace("/admin");
+      router.replace(nextPage());
     }
   }
 

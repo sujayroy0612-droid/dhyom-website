@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { adminClient } from "@/lib/agent/catalogue";
 import { gmailReady } from "@/lib/marketing/gmail";
-import { WEEKLY_SPEND_LIMIT, getMode, latestPlan, must, spentThisWeek } from "@/lib/marketing/store";
+import { WEEKLY_CHAT_LIMIT, WEEKLY_SPEND_LIMIT, getMode, latestPlan, must, spentThisWeek } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
 import type { DashboardData, Lead } from "@/lib/marketing/types";
 import { reviewUrl } from "@/lib/traffic/guides";
@@ -27,11 +27,12 @@ const fail = (err: unknown) => {
 export async function GET() {
   try {
     const sb = adminClient();
-    const [team, mode, plan, spent, guide, leads] = await Promise.all([
+    const [team, mode, plan, spent, chatSpent, guide, leads] = await Promise.all([
       teamReport(),
       getMode(),
       latestPlan(),
       spentThisWeek(),
+      spentThisWeek(["chat"]),
       sb.from("journal_guides").select("id,title").eq("status", "draft").order("created_at").limit(1).maybeSingle(),
       sb.from("outreach_leads").select("*").neq("status", "skipped").order("created_at", { ascending: false }).limit(200),
     ]);
@@ -45,6 +46,8 @@ export async function GET() {
       leads: must("Read leads", leads) as Lead[],
       spentThisWeek: spent,
       weeklyLimit: WEEKLY_SPEND_LIMIT,
+      chatSpentThisWeek: chatSpent,
+      weeklyChatLimit: WEEKLY_CHAT_LIMIT,
     } satisfies DashboardData);
   } catch (err) {
     return fail(err);

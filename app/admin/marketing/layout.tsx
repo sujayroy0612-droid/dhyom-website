@@ -23,7 +23,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-[#12060e] flex">
 
       {/* Sidebar */}
-      <aside className="fixed top-0 left-0 h-full w-52 bg-[#1a0a12] border-r border-[rgba(196,163,115,0.10)] flex flex-col z-40">
+      <aside className="fixed top-0 left-0 h-full w-52 bg-[#1a0a12] border-r border-[rgba(196,163,115,0.10)] hidden md:flex flex-col z-40">
 
         {/* Brand */}
         <div className="px-5 pt-6 pb-5 border-b border-[rgba(196,163,115,0.08)]">
@@ -76,7 +76,16 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* Page content */}
-      <main className="flex-1 ml-52 min-h-screen overflow-x-hidden">
+      <main className="flex-1 min-w-0 md:ml-52 min-h-screen overflow-x-hidden">
+        {/* On a phone the sidebar becomes a row that scrolls sideways */}
+        <nav aria-label="Marketing" className="md:hidden flex overflow-x-auto pt-[env(safe-area-inset-top)] bg-[#1a0a12] border-b border-[rgba(196,163,115,0.15)] font-body text-lg whitespace-nowrap">
+          <Link href="/admin/marketing-agent#more" className="flex min-h-[48px] items-center px-4 text-brass">← Manager app</Link>
+          {NAV.filter((n) => n.href !== "/admin/marketing-agent").map(({ label, href }) => (
+            <Link key={href} href={href} className={`flex min-h-[48px] items-center px-3 ${pathname === href ? "text-brass underline underline-offset-4" : "text-[rgba(245,237,224,0.75)]"}`}>
+              {label}
+            </Link>
+          ))}
+        </nav>
         {children}
       </main>
 

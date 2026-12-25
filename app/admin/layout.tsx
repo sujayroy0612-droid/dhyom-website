@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 
 const NAV_MAIN = [
+  { label: "Manager",      href: "/admin/marketing-agent",     icon: "✦" },
   { label: "Dashboard",    href: "/admin",                     icon: "▦" },
   { label: "Orders",       href: "/admin/orders",              icon: "≡" },
   { label: "Customers",    href: "/admin/customers",           icon: "☺" },
@@ -31,6 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (isLogin) return;
+    const toLogin = () => router.replace(`/admin/login?next=${window.location.pathname}`);
 
     supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) {
@@ -38,13 +40,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         const { data: isAdmin } = await supabase.rpc("is_admin");
         setAuthed(isAdmin === true);
       } else {
-        router.replace("/admin/login");
+        toLogin();
       }
       setChecking(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) router.replace("/admin/login");
+      if (!session) toLogin();
     });
 
     return () => subscription.unsubscribe();
@@ -89,7 +91,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-[#12060e] flex">
 
       {/* Sidebar */}
-      <aside className="fixed top-0 left-0 h-full w-52 bg-[#1a0a12] border-r border-[rgba(196,163,115,0.10)] flex flex-col z-40">
+      <aside className="fixed top-0 left-0 h-full w-52 bg-[#1a0a12] border-r border-[rgba(196,163,115,0.10)] hidden md:flex flex-col z-40">
 
         {/* Brand */}
         <div className="px-5 pt-6 pb-5 border-b border-[rgba(196,163,115,0.08)]">
@@ -158,8 +160,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
 
-      {/* Page content */}
-      <main className="flex-1 ml-52 min-h-screen overflow-x-hidden">
+      {/* Page content. On a phone the manager app is the menu, so the sidebar makes room for a way back to it. */}
+      <main className="flex-1 min-w-0 md:ml-52 min-h-screen overflow-x-auto md:overflow-x-hidden">
+        <Link
+          href="/admin/marketing-agent#more"
+          className="md:hidden sticky left-0 flex items-center min-h-[48px] pt-[env(safe-area-inset-top)] px-4 bg-[#1a0a12] border-b border-[rgba(196,163,115,0.15)] font-body text-lg text-brass"
+        >
+          ← Manager app
+        </Link>
         {children}
       </main>
 

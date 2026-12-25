@@ -77,6 +77,8 @@ export interface DashboardData {
   leads: Lead[];
   spentThisWeek: number;
   weeklyLimit: number;
+  chatSpentThisWeek: number;
+  weeklyChatLimit: number;
 }
 
 /** Added to every email by code, so the sender and the way out are never missing. */

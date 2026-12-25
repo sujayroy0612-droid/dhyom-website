@@ -5,6 +5,10 @@ export const DAILY_EMAIL_LIMIT = 5;
 export const FOLLOWUP_AFTER_DAYS = 4;
 /** No new paid work once the last 7 days have cost this much, in US dollars. */
 export const WEEKLY_SPEND_LIMIT = 0.5;
+/** The manager's chat has its own limit, so questions never use up the money for the weekly plan. */
+export const WEEKLY_CHAT_LIMIT = 0.5;
+
+export type Job = "leads" | "plan" | "chat";
 
 const DAY = 86_400_000;
 export const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
@@ -33,10 +37,10 @@ export async function leadsWith(statuses: Lead["status"][]): Promise<Lead[]> {
   ) as Lead[];
 }
 
-export async function spentThisWeek(): Promise<number> {
+export async function spentThisWeek(jobs: Job[] = ["leads", "plan"]): Promise<number> {
   const rows = must(
     "Read spending",
-    await adminClient().from("marketing_runs").select("cost_usd").gte("created_at", daysAgo(7))
+    await adminClient().from("marketing_runs").select("cost_usd").in("job", jobs).gte("created_at", daysAgo(7))
   ) as { cost_usd: number }[];
   return rows.reduce((sum, r) => sum + Number(r.cost_usd), 0);
 }
@@ -54,6 +58,6 @@ export async function latestPlan(): Promise<PlanRun | null> {
   ) as PlanRun | null;
 }
 
-export async function logRun(job: "leads" | "plan", cost_usd: number, result: unknown): Promise<void> {
+export async function logRun(job: Job, cost_usd: number, result: unknown): Promise<void> {
   must("Save the run", await adminClient().from("marketing_runs").insert({ job, cost_usd, result }));
 }
