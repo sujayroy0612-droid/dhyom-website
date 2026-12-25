@@ -4,6 +4,7 @@ import {
   createContext, useContext, useEffect, useState, useCallback, useRef,
 } from "react";
 import type { User } from "@supabase/supabase-js";
+import { googleSignIn } from "@/lib/supabase/google-sign-in";
 import { supabase } from "@/lib/supabase/client";
 
 type AuthCtx = {
@@ -46,8 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const closeModal = useCallback(() => setModalOpen(false), []);
 
   const signInWithGoogle = useCallback(async () => {
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+    await googleSignIn("/");
   }, []);
 
   const signInWithEmail = useCallback(async (email: string) => {

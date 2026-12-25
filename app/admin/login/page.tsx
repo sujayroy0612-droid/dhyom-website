@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { googleSignIn } from "@/lib/supabase/google-sign-in";
 
 /** Back to the admin page that asked for the login. Only our own admin pages are allowed. */
 function nextPage(): string {
@@ -30,19 +32,40 @@ export default function AdminLoginPage() {
     }
   }
 
+  async function withGoogle() {
+    setLoading(true);
+    setError("");
+    const { error: googleErr } = await googleSignIn(nextPage());
+    if (googleErr) {
+      setError(googleErr);
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#12060e] flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
 
         {/* Logo mark */}
         <div className="text-center mb-10">
-          <div className="w-10 h-10 rounded-full border border-[rgba(196,163,115,0.35)] flex items-center justify-center mx-auto mb-4">
-            <span className="font-display text-[0.6rem] tracking-[0.15em] text-brass">D</span>
-          </div>
+          <Image src="/app-icons/logo.png" alt="Dhyom" width={383} height={351} unoptimized priority className="mx-auto mb-4 h-auto w-36" />
           <p className="font-display text-[0.52rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.40)]">
-            Dhyom · Admin
+            Admin
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={withGoogle}
+          disabled={loading}
+          className="w-full min-h-[52px] rounded-[4px] bg-ivory px-6 font-body text-lg font-semibold text-ink hover:bg-white transition-colors disabled:opacity-50"
+        >
+          Continue with Google
+        </button>
+        <p className="mt-2 text-center font-body text-base text-[rgba(245,237,224,0.70)]">
+          No password needed. Choose the Gmail address of your admin login.
+        </p>
+        <p className="my-5 text-center font-body text-base text-[rgba(245,237,224,0.55)]">or use your password</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -67,7 +90,6 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              autoFocus
               className="bg-[#1e0c17] border border-[rgba(196,163,115,0.18)] rounded-[4px] px-4 py-3 font-body font-light text-ivory text-sm focus:outline-none focus:border-[rgba(196,163,115,0.50)] transition-colors"
             />
           </div>

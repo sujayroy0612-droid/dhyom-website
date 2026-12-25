@@ -1,4 +1,4 @@
-/** A lit diya: the face of Dhyom's assistants, in the shop and in the manager app. */
+/** A lit diya: the face of the shop's assistant. */
 export default function Diya({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">

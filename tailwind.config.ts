@@ -15,6 +15,10 @@ const config: Config = {
         "velvet-wine":"#6B2A48",
         brass:       "#C4A373",
         ivory:       "#F5EDE0",
+        // The manager app
+        gold:        "#E8B84A",
+        signal:      "#63E6E2",
+        night:       "#07070D",
       },
       fontFamily: {
         display: ["Cinzel", "Georgia", "serif"],

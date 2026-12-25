@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Diya from "@/components/Diya";
 import Chat from "@/components/manager/Chat";
+import Emblem from "@/components/manager/Emblem";
 import More from "@/components/manager/More";
 import { adminFetch } from "@/lib/admin/fetch";
 import { SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
@@ -38,16 +38,16 @@ const STATUS: Record<Lead["status"], string> = {
 };
 
 const AGENT_STATUS: Record<AgentLine["status"], { label: string; color: string }> = {
-  working: { label: "Working", color: "#8FC79A" },
-  waiting: { label: "Waiting", color: "#E3B75F" },
-  off: { label: "Off", color: "#A89BA2" },
+  working: { label: "Working", color: "#63E6E2" },
+  waiting: { label: "Waiting", color: "#E8B84A" },
+  off: { label: "Off", color: "#A3A6B5" },
   problem: { label: "Problem", color: "#F08A8A" },
 };
 
-const CARD = "rounded-lg border border-[rgba(196,163,115,0.22)] bg-[rgba(196,163,115,0.05)] p-4 sm:p-5";
-const FIELD = "mt-1 w-full rounded-md border border-[rgba(196,163,115,0.25)] bg-[#1a0a12] px-3 py-2.5 text-base text-ivory focus:border-brass focus:outline-none";
+const CARD = "manager-panel p-4 sm:p-5";
+const FIELD = "mt-1 w-full rounded-md border border-[rgba(232,184,74,0.25)] bg-night px-3 py-2.5 text-base text-white focus:border-gold focus:outline-none";
 const BUTTON = "min-h-[44px] rounded-md px-5 text-base font-semibold disabled:opacity-50";
-const QUIET = "text-[rgba(245,237,224,0.68)]";
+const QUIET = "text-[rgba(232,234,242,0.68)]";
 
 const nice = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -62,12 +62,12 @@ function Draft({ lead, busy, send }: { lead: Lead; busy: boolean; send: Send }) 
 
   return (
     <li className={CARD}>
-      <p className="text-sm text-brass">{KIND[lead.kind]}</p>
-      <h3 className="text-xl font-semibold text-ivory">{lead.name}</h3>
+      <p className="text-sm text-gold">{KIND[lead.kind]}</p>
+      <h3 className="text-xl font-semibold text-white">{lead.name}</h3>
       <p className={`mt-1 ${QUIET}`}>{lead.why}</p>
       <p className="mt-1 break-words text-sm">
         {lead.email} ·{" "}
-        <a href={lead.source_url} target="_blank" rel="noreferrer" className="text-brass underline">
+        <a href={lead.source_url} target="_blank" rel="noreferrer" className="text-gold underline">
           where it&rsquo;s published
         </a>
       </p>
@@ -80,7 +80,7 @@ function Draft({ lead, busy, send }: { lead: Lead; busy: boolean; send: Send }) 
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={9} className={FIELD} />
       </label>
       <details className="mt-3">
-        <summary className="cursor-pointer py-2 text-sm text-brass">Follow-up and signature</summary>
+        <summary className="cursor-pointer py-2 text-sm text-gold">Follow-up and signature</summary>
         <label className="block text-sm">
           Sent once after 4 days, only if they don&rsquo;t answer
           <textarea value={followup} onChange={(e) => setFollowup(e.target.value)} rows={3} className={FIELD} />
@@ -91,14 +91,14 @@ function Draft({ lead, busy, send }: { lead: Lead; busy: boolean; send: Send }) 
         <button
           disabled={busy || !ready}
           onClick={() => send({ action: "approve", id: lead.id, subject, body, followup })}
-          className={`${BUTTON} bg-brass text-black-plum`}
+          className={`${BUTTON} manager-primary`}
         >
           Approve
         </button>
         <button
           disabled={busy}
           onClick={() => send({ action: "skip", id: lead.id })}
-          className={`${BUTTON} border border-[rgba(196,163,115,0.4)] text-brass`}
+          className={`${BUTTON} border border-[rgba(232,184,74,0.4)] text-gold`}
         >
           Skip
         </button>
@@ -110,7 +110,7 @@ function Draft({ lead, busy, send }: { lead: Lead; busy: boolean; send: Send }) 
 function AgentLink({ href }: { href: string }) {
   const here = href.includes("/admin/marketing-agent#");
   return (
-    <a href={here ? href.slice(href.indexOf("#")) : href} {...(here ? {} : { target: "_blank", rel: "noreferrer" })} className="inline-block py-2 text-base text-brass underline">
+    <a href={here ? href.slice(href.indexOf("#")) : href} {...(here ? {} : { target: "_blank", rel: "noreferrer" })} className="inline-block py-2 text-base text-gold underline">
       Open
     </a>
   );
@@ -124,8 +124,8 @@ function NeedsYou({ team }: { team: AgentLine[] }) {
       <ul className="space-y-3">
         {needs.map((a) => (
           <li key={a.key} className={CARD}>
-            <p className="text-sm text-brass">{a.name}</p>
-            <p className="text-ivory">{a.needsYou}</p>
+            <p className="text-sm text-gold">{a.name}</p>
+            <p className="text-white">{a.needsYou}</p>
             {a.link && <AgentLink href={a.link} />}
           </li>
         ))}
@@ -139,9 +139,9 @@ function Team({ team }: { team: AgentLine[] }) {
     <Section title="Your team">
       <ul>
         {team.map((a) => (
-          <li key={a.key} className="border-t border-[rgba(196,163,115,0.15)] py-4">
+          <li key={a.key} className="border-t border-[rgba(232,184,74,0.15)] py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-semibold text-ivory">{a.name}</h3>
+              <h3 className="font-semibold text-white">{a.name}</h3>
               <span className="shrink-0 text-base font-semibold" style={{ color: AGENT_STATUS[a.status].color }}>
                 {AGENT_STATUS[a.status].label}
               </span>
@@ -149,7 +149,7 @@ function Team({ team }: { team: AgentLine[] }) {
             <p className={`text-base ${QUIET}`}>{a.job}</p>
             <p className="mt-1 break-words text-base">{a.summary}</p>
             {a.updatedAt && (
-              <p className={`mt-1 text-sm ${a.stale ? "text-[#E3B75F]" : QUIET}`}>
+              <p className={`mt-1 text-sm ${a.stale ? "text-gold" : QUIET}`}>
                 {a.stale ? `No news since ${day(a.updatedAt)}, so check it` : `Reported ${day(a.updatedAt)}`}
               </p>
             )}
@@ -161,17 +161,37 @@ function Team({ team }: { team: AgentLine[] }) {
   );
 }
 
+/** Beside the chat on a laptop: every agent's state at a glance. */
+function LiveTeam({ team }: { team: AgentLine[] }) {
+  return (
+    <aside aria-label="Your agents now" className="relative hidden overflow-y-auto border-l border-[rgba(232,184,74,0.18)] p-5 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:block">
+      <h2 className="text-lg font-semibold text-gold">Your agents now</h2>
+      <ul className="mt-3 space-y-1">
+        {team.map((a) => (
+          <li key={a.key}>
+            <a href={a.needsYou ? "#today" : "#team"} className="flex min-h-[44px] items-center gap-3 rounded-lg px-2 py-1.5 leading-tight hover:bg-[rgba(232,184,74,0.08)]">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AGENT_STATUS[a.status].color, boxShadow: a.status === "off" ? "none" : `0 0 10px ${AGENT_STATUS[a.status].color}` }} />
+              <span className="min-w-0 flex-1 text-base text-white">{a.name}</span>
+              <span className={`text-sm ${a.needsYou ? "font-semibold text-gold" : QUIET}`}>{a.needsYou ? "Needs you" : AGENT_STATUS[a.status].label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
 function WhatsAppText({ title, note, text }: { title: string; note?: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <li className={CARD}>
-      <strong className="text-ivory">{title}</strong>
+      <strong className="text-white">{title}</strong>
       {note && <p className={`text-base ${QUIET}`}>{note}</p>}
       <p className="mt-2 whitespace-pre-line">{text}</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <button
           onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
-          className={`${BUTTON} border border-[rgba(196,163,115,0.4)] text-brass`}
+          className={`${BUTTON} border border-[rgba(232,184,74,0.4)] text-gold`}
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -179,7 +199,7 @@ function WhatsAppText({ title, note, text }: { title: string; note?: string; tex
           href={`https://wa.me/?text=${encodeURIComponent(text)}`}
           target="_blank"
           rel="noreferrer"
-          className={`${BUTTON} inline-flex items-center bg-brass text-black-plum`}
+          className={`${BUTTON} inline-flex items-center manager-primary`}
         >
           Open WhatsApp
         </a>
@@ -191,7 +211,7 @@ function WhatsAppText({ title, note, text }: { title: string; note?: string; tex
 function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
     <section id={id} className="mb-9 scroll-mt-4">
-      <h2 className="mb-3 text-2xl font-semibold text-brass">{title}</h2>
+      <h2 className="mb-3 text-2xl font-semibold text-gold">{title}</h2>
       {children}
     </section>
   );
@@ -251,20 +271,22 @@ export default function MarketingAgentPage() {
   const current = MODES.find((m) => m.mode === data?.mode);
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#12060e] pt-[env(safe-area-inset-top)] font-body text-lg leading-relaxed text-[rgba(245,237,224,0.9)]">
-      <header className="flex items-center gap-3 border-b border-[rgba(196,163,115,0.20)] bg-black-plum px-4 py-2.5 text-brass">
-        <Diya size={30} />
+    <div className="manager flex h-[100dvh] flex-col pt-[env(safe-area-inset-top)] text-[1.05rem] leading-relaxed text-[rgba(232,234,242,0.92)] lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[270px_minmax(0,1fr)_320px]">
+      <div aria-hidden="true" className="manager-grid pointer-events-none fixed inset-0" />
+
+      <header className="relative flex items-center gap-3 border-b border-[rgba(232,184,74,0.18)] px-4 py-2.5 lg:border-b-0 lg:border-r lg:py-5">
+        <Emblem size={46} />
         <div className="leading-tight">
-          <h1 className="text-xl font-semibold text-ivory">Dhyom Manager</h1>
-          <p className={`text-base ${QUIET}`}>Head of all your agents</p>
+          <h1 className="text-xl font-semibold text-white">Dhyom Manager</h1>
+          <p className={`text-sm ${QUIET}`}>Head of all your agents</p>
         </div>
       </header>
 
-      <div className={tab === "chat" ? "min-h-0 flex-1" : "hidden"}>
+      <div className={tab === "chat" ? "relative min-h-0 flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-1" : "hidden"}>
         <Chat visible={tab === "chat"} />
       </div>
 
-      <main ref={panelRef} className={tab === "chat" ? "hidden" : "flex-1 overflow-y-auto overscroll-contain px-4 py-6"}>
+      <main ref={panelRef} className={tab === "chat" ? "hidden" : "relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-10"}>
         <div className="mx-auto max-w-2xl">
           {error && (
             <p role="alert" className="sticky top-0 z-10 mb-6 rounded-md border border-[#c86464] bg-[#3a1418] px-4 py-3 text-base">{error}</p>
@@ -280,12 +302,12 @@ export default function MarketingAgentPage() {
                   <ul className="space-y-3">
                     {replies.map((l) => (
                       <li key={l.id} className={CARD}>
-                        <strong className="text-ivory">{l.name}</strong> replied{l.replied_at && ` on ${day(l.replied_at)}`}.{" "}
+                        <strong className="text-white">{l.name}</strong> replied{l.replied_at && ` on ${day(l.replied_at)}`}.{" "}
                         <a
                           href={`https://mail.google.com/mail/?authuser=dhyomecom@gmail.com#search/${encodeURIComponent(`from:${l.email}`)}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-brass underline"
+                          className="text-gold underline"
                         >
                           Open in Gmail
                         </a>
@@ -299,9 +321,9 @@ export default function MarketingAgentPage() {
                 <ul className="space-y-4">
                   {data.guide && (
                     <li className={CARD}>
-                      <p className="text-sm text-brass">Website guide</p>
-                      <h3 className="text-xl font-semibold text-ivory">{data.guide.title}</h3>
-                      <a href={data.guide.url} target="_blank" rel="noreferrer" className={`${BUTTON} mt-3 inline-flex items-center bg-brass text-black-plum`}>
+                      <p className="text-sm text-gold">Website guide</p>
+                      <h3 className="text-xl font-semibold text-white">{data.guide.title}</h3>
+                      <a href={data.guide.url} target="_blank" rel="noreferrer" className={`${BUTTON} mt-3 inline-flex items-center manager-primary`}>
                         Read and approve
                       </a>
                     </li>
@@ -327,7 +349,7 @@ export default function MarketingAgentPage() {
                               className="mt-1.5 h-5 w-5 shrink-0 accent-[#C4A373]"
                             />
                             <span>
-                              <strong className={`text-ivory ${t.done ? "line-through opacity-60" : ""}`}>{t.title}</strong>
+                              <strong className={`text-white ${t.done ? "line-through opacity-60" : ""}`}>{t.title}</strong>
                               <span className={QUIET}> · {t.minutes} min</span>
                               <span className={`block text-base ${QUIET}`}>{t.steps}</span>
                             </span>
@@ -364,10 +386,10 @@ export default function MarketingAgentPage() {
                     </thead>
                     <tbody>
                       {Object.entries(data.plan.result.numbers).map(([key, n]) => (
-                        <tr key={key} className="border-t border-[rgba(196,163,115,0.15)]">
+                        <tr key={key} className="border-t border-[rgba(232,184,74,0.15)]">
                           <td className="py-2 pr-3">{nice(key)}</td>
                           <td className="pr-3">{n.last_week.toLocaleString("en-IN")}</td>
-                          <td className="font-semibold text-ivory">{n.this_week.toLocaleString("en-IN")}</td>
+                          <td className="font-semibold text-white">{n.this_week.toLocaleString("en-IN")}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -382,14 +404,14 @@ export default function MarketingAgentPage() {
             <>
               <Team team={data.team} />
               <Section title="Planning and emails">
-                <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(196,163,115,0.35)]" role="group" aria-label="Agent switch">
+                <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(232,184,74,0.35)]" role="group" aria-label="Agent switch">
                   {MODES.map((m) => (
                     <button
                       key={m.mode}
                       disabled={busy}
                       aria-pressed={data.mode === m.mode}
                       onClick={() => send({ action: "mode", mode: m.mode })}
-                      className={`min-h-[48px] px-1 text-base font-semibold ${data.mode === m.mode ? "bg-brass text-black-plum" : "text-brass"}`}
+                      className={`min-h-[48px] px-1 text-base font-semibold ${data.mode === m.mode ? "manager-primary" : "text-gold"}`}
                     >
                       {m.label}
                     </button>
@@ -406,13 +428,13 @@ export default function MarketingAgentPage() {
                 <Section title="Everyone else">
                   <ul>
                     {others.map((l) => (
-                      <li key={l.id} className="flex items-center justify-between gap-3 border-t border-[rgba(196,163,115,0.15)] py-2.5 text-base">
+                      <li key={l.id} className="flex items-center justify-between gap-3 border-t border-[rgba(232,184,74,0.15)] py-2.5 text-base">
                         <span className="min-w-0">
-                          <span className="block truncate text-ivory">{l.name}</span>
+                          <span className="block truncate text-white">{l.name}</span>
                           <span className={QUIET}>{STATUS[l.status]}{l.sent_at && l.status !== "approved" && `, ${day(l.followup_at ?? l.sent_at)}`}</span>
                         </span>
                         {l.status === "approved" && (
-                          <button disabled={busy} onClick={() => send({ action: "skip", id: l.id })} className="min-h-[44px] shrink-0 px-2 text-brass underline">
+                          <button disabled={busy} onClick={() => send({ action: "skip", id: l.id })} className="min-h-[44px] shrink-0 px-2 text-gold underline">
                             Don&rsquo;t send
                           </button>
                         )}
@@ -426,21 +448,25 @@ export default function MarketingAgentPage() {
         </div>
       </main>
 
-      <nav aria-label="App" className="border-t border-[rgba(196,163,115,0.25)] bg-black-plum pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-2xl grid-cols-4">
+      <nav aria-label="App" className="relative border-t border-[rgba(232,184,74,0.18)] bg-night pb-[env(safe-area-inset-bottom)] lg:col-start-1 lg:row-start-2 lg:border-r lg:border-t-0 lg:bg-transparent lg:px-3">
+        <ul className="grid grid-cols-4 lg:grid-cols-1 lg:gap-1.5">
           {TABS.map(({ key, label, icon }) => (
             <li key={key}>
               <a
                 href={`#${key}`}
                 aria-current={tab === key ? "page" : undefined}
-                className={`relative flex min-h-[58px] flex-col items-center justify-center text-base leading-tight ${tab === key ? "font-semibold text-brass" : QUIET}`}
+                className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-sm leading-tight lg:min-h-[50px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-4 lg:text-lg ${
+                  tab === key
+                    ? "font-semibold text-gold before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:bg-gold before:shadow-[0_0_12px_#E8B84A] lg:bg-[rgba(232,184,74,0.10)] lg:before:inset-x-auto lg:before:inset-y-3 lg:before:left-0 lg:before:h-auto lg:before:w-0.5"
+                    : `${QUIET} hover:text-white`
+                }`}
               >
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d={icon} />
                 </svg>
                 {label}
                 {key === "today" && needs > 0 && (
-                  <span className="absolute left-1/2 top-1 ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-sm font-semibold leading-none text-ink">
+                  <span className="absolute left-1/2 top-1.5 ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-signal px-1 text-xs font-bold leading-none text-night lg:static lg:ml-auto">
                     {needs}<span className="sr-only"> need you</span>
                   </span>
                 )}
@@ -449,6 +475,8 @@ export default function MarketingAgentPage() {
           ))}
         </ul>
       </nav>
+
+      {data && <LiveTeam team={data.team} />}
     </div>
   );
 }

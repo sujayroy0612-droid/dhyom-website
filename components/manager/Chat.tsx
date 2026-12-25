@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Diya from "@/components/Diya";
+import Emblem from "@/components/manager/Emblem";
 import { adminFetch } from "@/lib/admin/fetch";
 import { MAX_MESSAGE, type ContactCard, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
 
@@ -24,13 +24,13 @@ export const forgetChat = () => {
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
 };
 
-const LINK = "text-brass underline underline-offset-4";
+const LINK = "text-gold underline underline-offset-4";
 
 /** Bold text and links, and nothing else, so a reply can never put other code on the page. */
 function Inline({ text }: { text: string }) {
   return text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\)|https:\/\/[^\s]+[^\s.,;:!?)])/).map((part, i) => {
     if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
-    if (part.startsWith("**")) return <strong key={i} className="font-semibold text-ivory">{part.slice(2, -2)}</strong>;
+    if (part.startsWith("**")) return <strong key={i} className="font-semibold text-white">{part.slice(2, -2)}</strong>;
     const [, label, target] = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/) ?? [null, part, part];
     const href = target.replace(/^https:\/\/(www\.)?dhyom\.in(?=\/admin)/, "");
     if (/^\/admin(\/|#|$)/.test(href)) {
@@ -47,7 +47,7 @@ function Inline({ text }: { text: string }) {
 function Reply({ text }: { text: string }) {
   return text.trim().split(/\n/).map((line, i) => {
     const bullet = line.match(/^\s*[-•]\s+(.*)$/);
-    if (bullet) return <p key={i} className="relative pl-5 before:absolute before:left-1 before:text-brass before:content-['•']"><Inline text={bullet[1]} /></p>;
+    if (bullet) return <p key={i} className="relative pl-5 before:absolute before:left-1 before:text-gold before:content-['•']"><Inline text={bullet[1]} /></p>;
     return line.trim() ? <p key={i}><Inline text={line} /></p> : <span key={i} className="block h-2.5" />;
   });
 }
@@ -55,13 +55,13 @@ function Reply({ text }: { text: string }) {
 function Contact({ person }: { person: ContactCard }) {
   const button = "inline-flex min-h-[44px] items-center rounded-full px-5 font-semibold";
   return (
-    <li className="rounded-[14px] border border-[rgba(196,163,115,0.35)] bg-damson px-4 py-3">
-      <p className="font-semibold text-ivory">{person.name}</p>
+    <li className="manager-panel px-4 py-3">
+      <p className="font-semibold text-white">{person.name}</p>
       <p className="break-words text-base">{[person.phone && `+${person.phone}`, person.email].filter(Boolean).join(" · ") || "No phone or email saved"}</p>
       {person.phone && (
         <div className="mt-2 flex gap-2.5">
-          <a href={`https://wa.me/${person.phone}`} target="_blank" rel="noopener noreferrer" className={`${button} bg-brass text-ink`}>WhatsApp</a>
-          <a href={`tel:+${person.phone}`} className={`${button} border border-[rgba(196,163,115,0.5)] text-brass`}>Call</a>
+          <a href={`https://wa.me/${person.phone}`} target="_blank" rel="noopener noreferrer" className={`${button} manager-primary`}>WhatsApp</a>
+          <a href={`tel:+${person.phone}`} className={`${button} border border-[rgba(232,184,74,0.5)] text-gold`}>Call</a>
         </div>
       )}
     </li>
@@ -88,7 +88,7 @@ export default function Chat({ visible }: { visible: boolean }) {
   }, [items, status]);
 
   useEffect(() => {
-    if (visible) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    if (visible && items.length > 0) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [items, status, visible]);
 
   useEffect(() => {
@@ -164,22 +164,23 @@ export default function Chat({ visible }: { visible: boolean }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div ref={listRef} aria-live="polite" aria-busy={status !== null} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+      <div ref={listRef} aria-live="polite" aria-busy={status !== null} className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:py-5">
         <div className="mx-auto flex max-w-2xl flex-col gap-3 leading-snug">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center pt-4 text-center text-brass sm:pt-10">
-              <Diya size={64} />
-              <h2 className="mt-3 font-display text-[1.6rem] leading-tight text-ivory">Namaste</h2>
-              <p className="mt-2 max-w-sm text-[1.2rem] text-[rgba(245,237,224,0.88)] [text-wrap:balance]">
-                Ask me anything about Dhyom. I look at your real orders, stock, customers and agents before I answer.
+            <div className="flex flex-col items-center text-center sm:pt-4">
+              <div className="hidden sm:block"><Emblem size={200} /></div>
+              <div className="sm:hidden"><Emblem size={148} /></div>
+              <h2 className="mt-3 text-[1.45rem] sm:text-[1.7rem] font-semibold leading-tight text-white">Namaste. What should I check?</h2>
+              <p className="mt-2 max-w-md text-[rgba(232,234,242,0.78)] [text-wrap:balance]">
+                I read your live orders, stock, customers and agents before I answer.
               </p>
-              <div className="mt-6 grid w-full gap-2.5 text-left sm:grid-cols-2">
+              <div className="mt-5 grid w-full gap-2 text-left sm:grid-cols-2">
                 {STARTERS.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => void ask(s)}
-                    className="min-h-[52px] rounded-[12px] border border-[rgba(196,163,115,0.30)] bg-damson px-4 text-left text-ivory transition-colors hover:border-brass hover:bg-velvet-wine"
+                    className="manager-panel min-h-[48px] px-4 text-left sm:min-h-[54px] text-white"
                   >
                     {s}
                   </button>
@@ -187,7 +188,7 @@ export default function Chat({ visible }: { visible: boolean }) {
               </div>
             </div>
           ) : (
-            <button type="button" onClick={clear} disabled={status !== null} className="min-h-[44px] self-center px-4 text-base text-brass underline underline-offset-4 disabled:opacity-50">
+            <button type="button" onClick={clear} disabled={status !== null} className="min-h-[44px] self-center px-4 text-base text-gold underline underline-offset-4 disabled:opacity-50">
               Start a new chat
             </button>
           )}
@@ -195,25 +196,25 @@ export default function Chat({ visible }: { visible: boolean }) {
           {items.map((item, i) => {
             if (item.kind === "contacts") return <ul key={i} className="space-y-2.5">{item.people.map((p, n) => <Contact key={n} person={p} />)}</ul>;
             if (item.kind === "user") {
-              return <p key={i} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] bg-velvet-wine px-4 py-2.5 text-ivory">{item.text}</p>;
+              return <p key={i} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] border border-[rgba(232,184,74,0.45)] bg-[rgba(232,184,74,0.14)] px-4 py-2.5 text-white">{item.text}</p>;
             }
             return (
               <div
                 key={i}
-                className={`max-w-[94%] self-start break-words rounded-[16px] rounded-bl-[4px] px-4 py-2.5 ${item.kind === "problem" ? "border border-[#c86464] bg-[#3a1418]" : "bg-[rgba(245,237,224,0.08)]"}`}
+                className={`max-w-[94%] self-start break-words rounded-[16px] rounded-bl-[4px] px-4 py-2.5 ${item.kind === "problem" ? "border border-[#c86464] bg-[#3a1418]" : "border border-[rgba(99,230,226,0.22)] bg-[rgba(99,230,226,0.05)]"}`}
               >
                 <Reply text={item.text} />
               </div>
             );
           })}
 
-          {status !== null && <p className="flex items-center gap-2 text-brass"><Diya size={26} />{status || "Writing"}…</p>}
+          {status !== null && <p className="flex items-center gap-2 text-gold"><Emblem size={34} busy />{status || "Writing"}…</p>}
         </div>
       </div>
 
       <form
         onSubmit={(e) => { e.preventDefault(); void ask(draft); }}
-        className="border-t border-[rgba(196,163,115,0.20)] bg-black-plum px-3 py-2.5"
+        className="px-3 pb-3 pt-2"
       >
         <div className="mx-auto flex max-w-2xl items-end gap-2">
           <textarea
@@ -231,13 +232,13 @@ export default function Chat({ visible }: { visible: boolean }) {
             maxLength={MAX_MESSAGE}
             aria-label="Your question"
             placeholder="Ask your manager"
-            className="min-h-[48px] min-w-0 flex-1 resize-none rounded-[24px] border border-[rgba(196,163,115,0.40)] bg-ink px-5 py-2.5 text-[1.15rem] leading-snug text-ivory placeholder:text-[rgba(245,237,224,0.6)] focus:border-brass focus:outline-none"
+            className="min-h-[48px] min-w-0 flex-1 resize-none rounded-[24px] border border-[rgba(232,184,74,0.45)] bg-night shadow-[0_0_24px_rgba(232,184,74,0.10)] px-5 py-2.5 text-[1.05rem] leading-snug text-white placeholder:text-[rgba(232,234,242,0.6)] focus:border-gold focus:outline-none"
           />
           <button
             type="submit"
             disabled={!draft.trim() || status !== null}
             aria-label="Send"
-            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-brass text-ink hover:bg-ivory disabled:opacity-50"
+            className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full manager-primary disabled:opacity-50"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />

@@ -60,21 +60,21 @@ function Install() {
 
   if (installed) return null;
   return (
-    <section className="rounded-lg border border-[rgba(196,163,115,0.45)] bg-damson p-4 sm:p-5">
-      <h2 className="text-xl font-semibold text-ivory">Keep this app on your phone or laptop</h2>
+    <section className="manager-panel p-4 sm:p-5">
+      <h2 className="text-xl font-semibold text-white">Keep this app on your phone or laptop</h2>
       {offer ? (
         <button
           type="button"
           onClick={() => void offer.prompt().then(() => setOffer(null))}
-          className="mt-3 min-h-[48px] rounded-full bg-brass px-6 font-semibold text-ink"
+          className="mt-3 min-h-[48px] rounded-full manager-primary px-6 font-semibold"
         >
           Install the app
         </button>
       ) : (
         <ul className="mt-2 space-y-1.5 text-base">
-          <li><strong className="text-ivory">Android:</strong> open this page in Chrome, tap ⋮, then Add to Home screen.</li>
-          <li><strong className="text-ivory">iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen.</li>
-          <li><strong className="text-ivory">Laptop:</strong> open this page in Chrome or Edge, and click the install icon in the address bar.</li>
+          <li><strong className="text-white">Android:</strong> open this page in Chrome, tap ⋮, then Add to Home screen.</li>
+          <li><strong className="text-white">iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen.</li>
+          <li><strong className="text-white">Laptop:</strong> open this page in Chrome or Edge, and click the install icon in the address bar.</li>
         </ul>
       )}
     </section>
@@ -95,18 +95,18 @@ export default function More() {
       <Install />
       {GROUPS.map((group) => (
         <section key={group.title}>
-          <h2 className="mb-2 text-2xl font-semibold text-brass">{group.title}</h2>
+          <h2 className="mb-2 text-2xl font-semibold text-gold">{group.title}</h2>
           <ul>
             {group.links.map(({ label, note, href }) => {
               const outside = href.startsWith("https");
               return (
-                <li key={href} className="border-t border-[rgba(196,163,115,0.15)]">
+                <li key={href} className="border-t border-[rgba(232,184,74,0.15)]">
                   <Link href={href} {...(outside ? { target: "_blank", rel: "noreferrer" } : {})} className="flex min-h-[60px] items-center justify-between gap-3 py-2.5">
                     <span>
-                      <span className="block font-semibold text-ivory">{label}</span>
-                      <span className="block text-base text-[rgba(245,237,224,0.68)]">{note}</span>
+                      <span className="block font-semibold text-white">{label}</span>
+                      <span className="block text-base text-[rgba(232,234,242,0.68)]">{note}</span>
                     </span>
-                    <span aria-hidden="true" className="text-xl text-brass">{outside ? "↗" : "›"}</span>
+                    <span aria-hidden="true" className="text-xl text-gold">{outside ? "↗" : "›"}</span>
                   </Link>
                 </li>
               );
@@ -114,7 +114,7 @@ export default function More() {
           </ul>
         </section>
       ))}
-      <button type="button" onClick={logout} className="min-h-[48px] rounded-md border border-[rgba(196,163,115,0.4)] px-6 text-base font-semibold text-brass">
+      <button type="button" onClick={logout} className="min-h-[48px] rounded-md border border-[rgba(232,184,74,0.4)] px-6 text-base font-semibold text-gold">
         Log out
       </button>
     </div>

@@ -1,0 +1,49 @@
+.manager {
+  --gold: 232 184 74;
+  --signal: 99 230 226;
+  font-family: var(--manager-text), system-ui, sans-serif;
+  background:
+    radial-gradient(60rem 34rem at 50% -8rem, rgb(var(--gold) / 0.13), transparent 70%),
+    radial-gradient(40rem 30rem at 100% 100%, rgb(var(--signal) / 0.07), transparent 70%),
+    #07070d;
+}
+.manager :is(h1, h2, h3) { font-family: var(--manager-heading), system-ui, sans-serif; letter-spacing: 0.01em; }
+
+/* Faint grid that fades out, like a control room screen */
+.manager-grid {
+  background-image:
+    linear-gradient(rgb(var(--gold) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--gold) / 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 30%, #000, transparent);
+}
+
+/* Glass panel with two lit corners */
+.manager-panel {
+  position: relative;
+  border: 1px solid rgb(var(--gold) / 0.2);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.018));
+}
+.manager-panel::before,
+.manager-panel::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.manager-panel::before { top: -1px; left: -1px; border-top: 2px solid rgb(var(--gold)); border-left: 2px solid rgb(var(--gold)); border-top-left-radius: 14px; }
+.manager-panel::after { right: -1px; bottom: -1px; border-right: 2px solid rgb(var(--signal)); border-bottom: 2px solid rgb(var(--signal)); border-bottom-right-radius: 14px; }
+button.manager-panel { transition: background-color 160ms, box-shadow 160ms; }
+button.manager-panel:hover { background-color: rgb(var(--gold) / 0.09); box-shadow: 0 0 26px rgb(var(--gold) / 0.16); }
+
+.manager-primary { background: linear-gradient(120deg, #f4cf74, #d99f2b); color: #14100a; box-shadow: 0 0 20px rgb(var(--gold) / 0.28); }
+.manager :is(a, button, input, textarea):focus-visible { outline: 2px solid rgb(var(--signal)); outline-offset: 2px; }
+
+.manager-ring { transform-origin: 50% 50%; animation: manager-turn 40s linear infinite; }
+.manager-ring-back { animation-duration: 26s; animation-direction: reverse; }
+.manager-busy .manager-ring { animation-duration: 3s; }
+.manager-busy .manager-ring-back { animation-duration: 2s; }
+@keyframes manager-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .manager-ring { animation: none; } }
