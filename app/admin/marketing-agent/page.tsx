@@ -190,6 +190,14 @@ function StatusDot({ status }: { status: AgentLine["status"] }) {
 const agentsOf = (team: AgentLine[], agents: readonly string[]) => team.filter((a) => agents.includes(a.key));
 const TALK = "inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[rgba(232,184,74,0.5)] px-5 text-base font-semibold text-gold hover:bg-[rgba(232,184,74,0.1)]";
 
+function Chevron({ className }: { className: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`shrink-0 text-gold transition-transform ${className}`}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 function Calendar({ posts }: { posts: PlannedPost[] }) {
   return (
     <ul className="mt-2 space-y-1.5">
@@ -211,9 +219,7 @@ function Agent({ agent: a }: { agent: AgentLine }) {
           <StatusDot status={a.status} />
           <span className="min-w-0 flex-1 leading-tight text-white">{a.name}</span>
           <span className={`text-sm ${a.needsYou ? "font-semibold text-gold" : QUIET}`}>{a.needsYou ? "Needs you" : AGENT_STATUS[a.status].label}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-gold transition-transform group-open:rotate-180">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <Chevron className="group-open:rotate-180" />
         </summary>
         <div className="px-4 pb-4 text-base leading-snug">
           {a.job && <p className={QUIET}>{a.job}</p>}
@@ -235,6 +241,29 @@ function Agent({ agent: a }: { agent: AgentLine }) {
   );
 }
 
+/** One head. Its agents stay hidden until the owner opens it. */
+function Department({ department: d, agents }: { department: Talker; agents: AgentLine[] }) {
+  const needs = agents.filter((a) => a.needsYou).length;
+  return (
+    <li className="manager-panel overflow-hidden">
+      <details className="group/head">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 hover:bg-[rgba(232,184,74,0.06)] [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0 flex-1 leading-tight">
+            <h3 className="text-lg font-semibold text-gold">{d.name}</h3>
+            <p className={`mt-0.5 text-base ${QUIET}`}>{d.job}</p>
+            {needs > 0 && <p className="mt-1 text-sm font-semibold text-signal">{needs === 1 ? "1 needs you" : `${needs} need you`}</p>}
+          </div>
+          <Chevron className="group-open/head:rotate-180" />
+        </summary>
+        <div className="px-4 pb-4">
+          <a href={`#chat/${d.key}`} className={TALK}>Talk to your {d.name}</a>
+        </div>
+        <ul>{agents.map((a) => <Agent key={a.key} agent={a} />)}</ul>
+      </details>
+    </li>
+  );
+}
+
 /** The company, from the marketing manager down. */
 function Team({ team }: { team: AgentLine[] }) {
   return (
@@ -250,16 +279,7 @@ function Team({ team }: { team: AgentLine[] }) {
       <div aria-hidden="true" className="mx-auto h-6 w-px bg-[rgba(232,184,74,0.5)]" />
       <ul className="grid items-start gap-4 border-t border-[rgba(232,184,74,0.5)] pt-4 md:grid-cols-2">
         {DEPARTMENTS.map((d) => (
-          <li key={d.key} className="manager-panel overflow-hidden">
-            <div className="flex items-center gap-3 px-4 py-4">
-              <div className="min-w-0 flex-1 leading-tight">
-                <h3 className="text-lg font-semibold text-gold">{d.name}</h3>
-                <p className={`mt-0.5 text-base ${QUIET}`}>{d.job}</p>
-              </div>
-              <a href={`#chat/${d.key}`} aria-label={`Talk to your ${d.name}`} className={TALK}>Talk</a>
-            </div>
-            <ul>{agentsOf(team, d.agents).map((a) => <Agent key={a.key} agent={a} />)}</ul>
-          </li>
+          <Department key={d.key} department={d} agents={agentsOf(team, d.agents)} />
         ))}
       </ul>
     </Section>
