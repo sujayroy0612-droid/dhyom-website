@@ -54,9 +54,66 @@ export interface PlanRun {
 
 export type AgentStatus = "working" | "waiting" | "off" | "problem";
 
+/** Every agent, by the key of its line in the team report. */
+export const AGENT_NAMES = {
+  reels: "Reels",
+  calendar: "Content Calendar",
+  instagram: "Instagram Performance",
+  comment_dm: "Comment Replies",
+  creators: "Creator Partnerships",
+  pinterest: "Pinterest",
+  guides: "Website Guides",
+  google: "Google Search and Visitors",
+  whatsapp_offers: "WhatsApp Offers",
+  customers: "Customer List",
+  website: "Website Shopping Assistant",
+  outreach: "Outreach Emails",
+} as const;
+export type AgentKey = keyof typeof AGENT_NAMES;
+export const AGENT_KEYS = Object.keys(AGENT_NAMES) as [AgentKey, ...AgentKey[]];
+
+/** The company under the marketing manager. Each head answers for the agents in it. */
+export const DEPARTMENTS = [
+  { key: "instagram_head", name: "Instagram Head", job: "Runs everything on your Instagram", agents: ["reels", "calendar", "instagram", "comment_dm", "creators"] },
+  { key: "seo_manager", name: "SEO Manager", job: "Gets you found on Google and Pinterest", agents: ["pinterest", "guides", "google"] },
+  { key: "whatsapp_manager", name: "WhatsApp Manager", job: "Runs WhatsApp offers to buyers who said yes", agents: ["whatsapp_offers"] },
+  { key: "sales_head", name: "Sales and Customer Head", job: "Looks after your shop, buyers and new business", agents: ["website", "customers", "outreach"] },
+] as const satisfies readonly { key: string; name: string; job: string; agents: readonly AgentKey[] }[];
+export type HeadKey = (typeof DEPARTMENTS)[number]["key"];
+
+/** Anyone the owner can chat with, besides the manager. */
+export type TalkerKey = AgentKey | HeadKey;
+export const TALKER_KEYS = [...DEPARTMENTS.map((d) => d.key), ...AGENT_KEYS] as [TalkerKey, ...TalkerKey[]];
+export interface Talker {
+  key: TalkerKey;
+  name: string;
+  job: string;
+}
+
+/** One dated line of the content calendar. */
+export interface PlannedPost {
+  /** YYYY-MM-DD, or null while no day is fixed. */
+  date: string | null;
+  title: string;
+  state: string;
+}
+
+/** Something the owner asked an agent to do, and its answer. */
+export interface OwnerRequest {
+  id: string;
+  agent: AgentKey;
+  request: string;
+  /** "new" until the agent picks it up. */
+  status: "new" | "working" | "answered";
+  reply: string | null;
+  link: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** What one agent reports to the marketing manager. */
 export interface AgentLine {
-  key: string;
+  key: AgentKey;
   name: string;
   job: string;
   status: AgentStatus;
@@ -66,10 +123,15 @@ export interface AgentLine {
   /** Null when the line is read live. */
   updatedAt: string | null;
   stale: boolean;
+  /** The content calendar only. */
+  posts?: PlannedPost[];
 }
 
 export interface DashboardData {
   team: AgentLine[];
+  requests: OwnerRequest[];
+  /** How long a new request can wait. */
+  pickup: string;
   mode: Mode;
   gmailReady: boolean;
   plan: PlanRun | null;

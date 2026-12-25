@@ -13,6 +13,10 @@ const Report = z.object({
   summary: z.string().trim().min(1).max(400),
   needs_you: z.string().trim().min(1).max(300).nullish(),
   link: z.url({ protocol: /^https$/ }).max(500).nullish(),
+  posts: z
+    .array(z.object({ date: z.iso.date().nullable(), title: z.string().trim().min(1).max(120), state: z.string().trim().min(1).max(40) }))
+    .max(30)
+    .optional(),
   numbers: z.record(z.string().max(60), z.number()).default({}),
 });
 

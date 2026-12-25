@@ -2,10 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_WITH_NOTES, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
-import { CHAT_PROMPT } from "@/lib/marketing/chat-prompt";
+import { CHAT_PROMPT, agentPrompt } from "@/lib/marketing/chat-prompt";
 import { buildManagerTools } from "@/lib/marketing/chat-tools";
 import { CostMeter } from "@/lib/marketing/cost";
 import { WEEKLY_CHAT_LIMIT, logRun, spentThisWeek } from "@/lib/marketing/store";
+import { TALKER_KEYS } from "@/lib/marketing/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,6 +19,7 @@ const MAX_STEPS = 8;
 const HISTORY = 20;
 
 const Body = z.object({
+  agent: z.enum(TALKER_KEYS).optional(),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(6000) })).min(1).max(200),
 }) satisfies z.ZodType<ManagerChatRequest>;
 
@@ -49,6 +51,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: SORRY }, { status: 503 });
   }
 
+  const { agent } = parsed.data;
   const history = parsed.data.messages.slice(-HISTORY);
   while (history[0].role !== "user") history.shift();
 
@@ -76,7 +79,10 @@ export async function POST(req: NextRequest) {
             max_iterations: MAX_STEPS,
             output_config: { effort: "medium" },
             cache_control: { type: "ephemeral" },
-            system: [{ type: "text", text: CHAT_PROMPT, cache_control: { type: "ephemeral" } }],
+            system: [
+              { type: "text", text: CHAT_PROMPT, cache_control: { type: "ephemeral" } },
+              ...(agent ? [{ type: "text" as const, text: agentPrompt(agent) }] : []),
+            ],
             tools: buildManagerTools(send),
             messages: [...history, { role: "system", content: now() }],
             thread: false, // send the whole chat each step, so no conversation is stored between them

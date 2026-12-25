@@ -5,6 +5,7 @@ import Link from "next/link";
 import Emblem from "@/components/manager/Emblem";
 import { adminFetch } from "@/lib/admin/fetch";
 import { MAX_MESSAGE, type ChangeCard, type ContactCard, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
+import type { OwnerRequest, Talker } from "@/lib/marketing/types";
 
 type Item =
   | { kind: "user" | "assistant" | "problem"; text: string }
@@ -13,6 +14,7 @@ type Item =
 type ChangeState = "waiting" | "saving" | "saved" | "cancelled";
 
 const STORAGE_KEY = "dhyom_manager_chat_v1";
+const storageKey = (agent?: Talker) => (agent ? `${STORAGE_KEY}_${agent.key}` : STORAGE_KEY);
 const KEEP = 60;
 const STARTERS = [
   "What needs me today?",
@@ -23,9 +25,14 @@ const STARTERS = [
   "Who asked something and did not buy?",
 ];
 
-/** The chat stays on this device, so logging out clears it. */
-export const forgetChat = () => {
-  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+const AGENT_STARTERS = ["What are you working on now?", "What do you need from me?", "What did I ask you, and is it done?"];
+const REEL_STARTERS = ["I want to change a reel", "I want to change a script", ...AGENT_STARTERS];
+
+/** The chats stay on this device, so logging out clears them all. */
+export const forgetChats = () => {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(STORAGE_KEY)).forEach((k) => localStorage.removeItem(k));
+  } catch {}
 };
 
 const LINK = "text-gold underline underline-offset-4";
@@ -72,11 +79,25 @@ function Contact({ person }: { person: ContactCard }) {
   );
 }
 
-function Change({ item, act }: { item: Extract<Item, { kind: "change" }>; act: (confirm: boolean) => void }) {
+const REQUEST_STATUS: Record<OwnerRequest["status"], string> = { new: "Sent, not picked up yet", working: "Being worked on", answered: "Answered" };
+
+/** Where a request to an agent stands, and the agent's answer. */
+export function RequestAnswer({ request }: { request: OwnerRequest }) {
+  return (
+    <>
+      <p className="mt-2 font-semibold text-signal">{REQUEST_STATUS[request.status]}</p>
+      {request.reply && <div className="mt-1 break-words"><Reply text={request.reply} /></div>}
+      {request.link && <a href={request.link} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-block py-2`}>Open what it made</a>}
+    </>
+  );
+}
+
+function Change({ item, act, request }: { item: Extract<Item, { kind: "change" }>; act: (confirm: boolean) => void; request?: OwnerRequest }) {
   const { card, state, problem } = item;
+  const sends = card.confirm.change.type === "agent_request";
   return (
     <section aria-label={`Change: ${card.title}`} className="manager-panel px-4 py-4">
-      <p className="text-sm text-gold">{state === "saved" ? "Saved" : state === "cancelled" ? "Not changed" : "Check this change"}</p>
+      <p className="text-sm text-gold">{state === "saved" ? (sends ? "Sent" : "Saved") : state === "cancelled" ? (sends ? "Not sent" : "Not changed") : sends ? "Check this request" : "Check this change"}</p>
       <h3 className="text-lg font-semibold text-white">{card.title}</h3>
       <dl className="mt-2 space-y-1">
         {card.lines.map((l, i) => (
@@ -88,11 +109,12 @@ function Change({ item, act }: { item: Extract<Item, { kind: "change" }>; act: (
           </div>
         ))}
       </dl>
+      {request && <RequestAnswer request={request} />}
       {problem && <p role="alert" className="mt-2 text-[#F08A8A]">{problem}</p>}
       {(state === "waiting" || state === "saving") && (
         <div className="mt-3 flex gap-2.5">
           <button type="button" disabled={state === "saving"} onClick={() => act(true)} className="manager-primary min-h-[46px] rounded-full px-6 font-semibold disabled:opacity-60">
-            {state === "saving" ? "Saving…" : "Confirm"}
+            {state === "saving" ? (sends ? "Sending…" : "Saving…") : "Confirm"}
           </button>
           <button type="button" disabled={state === "saving"} onClick={() => act(false)} className="min-h-[46px] rounded-full border border-[rgba(232,184,74,0.5)] px-6 font-semibold text-gold disabled:opacity-60">
             Cancel
@@ -103,7 +125,17 @@ function Change({ item, act }: { item: Extract<Item, { kind: "change" }>; act: (
   );
 }
 
-export default function Chat({ visible, onChanged }: { visible: boolean; onChanged: () => void }) {
+interface ChatProps {
+  /** Left out for the manager. */
+  agent?: Talker;
+  requests: OwnerRequest[];
+  visible: boolean;
+  onChanged: () => void;
+}
+
+export default function Chat({ agent, requests, visible, onChanged }: ChatProps) {
+  const storage = storageKey(agent);
+  const starters = !agent ? STARTERS : agent.key === "reels" || agent.key === "instagram_head" ? REEL_STARTERS : AGENT_STARTERS;
   const [items, setItems] = useState<Item[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null); // non-null while the manager is replying
@@ -112,16 +144,16 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(storage);
       // A card that was being saved when the app closed can be tried again: the server refuses to save it twice
       if (saved) setItems((JSON.parse(saved) as Item[]).map((i) => (i.kind === "change" && i.state === "saving" ? { ...i, state: "waiting" } : i)));
     } catch {}
-  }, []);
+  }, [storage]);
   useEffect(() => {
     // Saved between replies, not on every word of one
     if (items.length === 0 || status !== null) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(-KEEP))); } catch {}
-  }, [items, status]);
+    try { localStorage.setItem(storage, JSON.stringify(items.slice(-KEEP))); } catch {}
+  }, [items, status, storage]);
 
   useEffect(() => {
     if (visible && items.length > 0) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -185,7 +217,7 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
       const res = await adminFetch("/api/admin/marketing-agent/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...messages, { role: "user", content }] } satisfies ManagerChatRequest),
+        body: JSON.stringify({ agent: agent?.key, messages: [...messages, { role: "user", content }] } satisfies ManagerChatRequest),
       });
       if (!res.ok || !res.body) {
         const { error } = await res.json().catch(() => ({ error: null }));
@@ -218,7 +250,7 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
   }
 
   function clear() {
-    forgetChat();
+    try { localStorage.removeItem(storage); } catch {}
     setItems([]);
   }
 
@@ -230,12 +262,14 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
             <div className="flex flex-col items-center text-center sm:pt-4">
               <div className="hidden sm:block"><Emblem size={200} /></div>
               <div className="sm:hidden"><Emblem size={148} /></div>
-              <h2 className="mt-3 text-[1.45rem] sm:text-[1.7rem] font-semibold leading-tight text-white">Namaste. What should I check?</h2>
+              <h2 className="mt-3 text-[1.45rem] sm:text-[1.7rem] font-semibold leading-tight text-white">{agent ? agent.name : "Namaste. What should I check?"}</h2>
               <p className="mt-2 max-w-md text-[rgba(232,234,242,0.78)] [text-wrap:balance]">
-                I read your live orders, stock, customers and agents before I answer. I can also change stock, prices and orders, after you confirm.
+                {agent
+                  ? `${agent.job}. Ask about this work, or say what you want changed.`
+                  : "I read your live orders, stock, customers and agents before I answer. I can also change stock, prices and orders, or pass a request to an agent, after you confirm."}
               </p>
               <div className="mt-5 grid w-full gap-2 text-left sm:grid-cols-2">
-                {STARTERS.map((s) => (
+                {starters.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -255,7 +289,7 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
 
           {items.map((item, i) => {
             if (item.kind === "contacts") return <ul key={i} className="space-y-2.5">{item.people.map((p, n) => <Contact key={n} person={p} />)}</ul>;
-            if (item.kind === "change") return <Change key={i} item={item} act={(confirm) => void act(item.card, confirm)} />;
+            if (item.kind === "change") return <Change key={i} item={item} request={requests.find((r) => r.id === item.card.confirm.id)} act={(confirm) => void act(item.card, confirm)} />;
             if (item.kind === "user") {
               return <p key={i} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] border border-[rgba(232,184,74,0.45)] bg-[rgba(232,184,74,0.14)] px-4 py-2.5 text-white">{item.text}</p>;
             }
@@ -292,7 +326,7 @@ export default function Chat({ visible, onChanged }: { visible: boolean; onChang
             }}
             maxLength={MAX_MESSAGE}
             aria-label="Your question"
-            placeholder="Ask your manager"
+            placeholder={agent ? `Message ${agent.name}` : "Ask your manager"}
             className="min-h-[48px] min-w-0 flex-1 resize-none rounded-[24px] border border-[rgba(232,184,74,0.45)] bg-night shadow-[0_0_24px_rgba(232,184,74,0.10)] px-5 py-2.5 text-[1.05rem] leading-snug text-white placeholder:text-[rgba(232,234,242,0.6)] focus:border-gold focus:outline-none"
           />
           <button

@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Chat from "@/components/manager/Chat";
+import Chat, { RequestAnswer } from "@/components/manager/Chat";
 import Emblem from "@/components/manager/Emblem";
 import More from "@/components/manager/More";
 import { adminFetch } from "@/lib/admin/fetch";
-import { SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
+import { AGENT_NAMES, DEPARTMENTS, SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode, type OwnerRequest, type PlannedPost, type Talker } from "@/lib/marketing/types";
 
 const API = "/api/admin/marketing-agent";
 
@@ -134,26 +134,131 @@ function NeedsYou({ team }: { team: AgentLine[] }) {
   );
 }
 
+/** Who the owner is talking to, above the chat: the manager, the heads, and one agent when its chat is open. */
+function Talkers({ talker }: { talker?: Talker }) {
+  const current = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [talker?.key]);
+  const people: { key: string; name: string }[] = [{ key: "", name: "Manager" }, ...DEPARTMENTS];
+  if (talker && !people.some((p) => p.key === talker.key)) people.splice(1, 0, talker);
+  return (
+    <nav aria-label="Who to talk to" className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+      {people.map((p) => {
+        const here = p.key === (talker?.key ?? "");
+        return (
+          <a
+            key={p.key}
+            ref={here ? current : undefined}
+            href={p.key ? `#chat/${p.key}` : "#chat"}
+            aria-current={here ? "true" : undefined}
+            className={`flex min-h-[44px] shrink-0 items-center rounded-full border px-4 text-base ${
+              here ? "border-gold bg-[rgba(232,184,74,0.14)] font-semibold text-gold" : `border-[rgba(232,184,74,0.25)] ${QUIET} hover:text-white`
+            }`}
+          >
+            {p.name}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Requests({ requests, pickup }: { requests: OwnerRequest[]; pickup: string }) {
+  if (requests.length === 0) return null;
+  return (
+    <Section title="What you asked for">
+      <ul className="space-y-3">
+        {requests.map((r) => (
+          <li key={r.id} className={CARD}>
+            <p className="text-sm text-gold">{AGENT_NAMES[r.agent]} · {day(r.created_at)}</p>
+            <p className="break-words text-white">{r.request}</p>
+            <RequestAnswer request={r} />
+            {r.status === "new" && <p className={`text-base ${QUIET}`}>{pickup}</p>}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function StatusDot({ status }: { status: AgentLine["status"] }) {
+  const { color } = AGENT_STATUS[status];
+  return <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color, boxShadow: status === "off" ? "none" : `0 0 10px ${color}` }} />;
+}
+
+const agentsOf = (team: AgentLine[], agents: readonly string[]) => team.filter((a) => agents.includes(a.key));
+const TALK = "inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[rgba(232,184,74,0.5)] px-5 text-base font-semibold text-gold hover:bg-[rgba(232,184,74,0.1)]";
+
+function Calendar({ posts }: { posts: PlannedPost[] }) {
+  return (
+    <ul className="mt-2 space-y-1.5">
+      {posts.map((p, i) => (
+        <li key={i} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 leading-snug">
+          <span className="text-gold">{p.date ? day(p.date) : "No date"}</span>
+          <span className="text-white">{p.title}<span className={`block text-sm ${QUIET}`}>{p.state}</span></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Agent({ agent: a }: { agent: AgentLine }) {
+  return (
+    <li className="border-t border-[rgba(232,184,74,0.15)]">
+      <details className="group">
+        <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-2 hover:bg-[rgba(232,184,74,0.06)] [&::-webkit-details-marker]:hidden">
+          <StatusDot status={a.status} />
+          <span className="min-w-0 flex-1 leading-tight text-white">{a.name}</span>
+          <span className={`text-sm ${a.needsYou ? "font-semibold text-gold" : QUIET}`}>{a.needsYou ? "Needs you" : AGENT_STATUS[a.status].label}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-gold transition-transform group-open:rotate-180">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div className="px-4 pb-4 text-base leading-snug">
+          {a.job && <p className={QUIET}>{a.job}</p>}
+          <p className="mt-1.5 break-words">{a.summary}</p>
+          {a.posts && a.posts.length > 0 && <Calendar posts={a.posts} />}
+          {a.needsYou && <p className="mt-1.5 text-gold">{a.needsYou}</p>}
+          {a.updatedAt && (
+            <p className={`mt-1.5 text-sm ${a.stale ? "text-gold" : QUIET}`}>
+              {a.stale ? `No news since ${day(a.updatedAt)}, so check it` : `Reported ${day(a.updatedAt)}`}
+            </p>
+          )}
+          <div className="mt-3 flex items-center gap-5">
+            <a href={`#chat/${a.key}`} className={TALK}>Talk</a>
+            {a.link && <AgentLink href={a.link} />}
+          </div>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/** The company, from the marketing manager down. */
 function Team({ team }: { team: AgentLine[] }) {
   return (
     <Section title="Your team">
-      <ul>
-        {team.map((a) => (
-          <li key={a.key} className="border-t border-[rgba(232,184,74,0.15)] py-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-semibold text-white">{a.name}</h3>
-              <span className="shrink-0 text-base font-semibold" style={{ color: AGENT_STATUS[a.status].color }}>
-                {AGENT_STATUS[a.status].label}
-              </span>
+      <div className={`${CARD} mx-auto flex max-w-md items-center gap-4`}>
+        <Emblem size={52} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <h3 className="text-lg font-semibold text-white">Marketing Manager</h3>
+          <p className={`text-base ${QUIET}`}>Leads every team, reports to you</p>
+        </div>
+        <a href="#chat" className={TALK}>Talk</a>
+      </div>
+      <div aria-hidden="true" className="mx-auto h-6 w-px bg-[rgba(232,184,74,0.5)]" />
+      <ul className="grid items-start gap-4 border-t border-[rgba(232,184,74,0.5)] pt-4 md:grid-cols-2">
+        {DEPARTMENTS.map((d) => (
+          <li key={d.key} className="manager-panel overflow-hidden">
+            <div className="flex items-center gap-3 px-4 py-4">
+              <div className="min-w-0 flex-1 leading-tight">
+                <h3 className="text-lg font-semibold text-gold">{d.name}</h3>
+                <p className={`mt-0.5 text-base ${QUIET}`}>{d.job}</p>
+              </div>
+              <a href={`#chat/${d.key}`} aria-label={`Talk to your ${d.name}`} className={TALK}>Talk</a>
             </div>
-            <p className={`text-base ${QUIET}`}>{a.job}</p>
-            <p className="mt-1 break-words text-base">{a.summary}</p>
-            {a.updatedAt && (
-              <p className={`mt-1 text-sm ${a.stale ? "text-gold" : QUIET}`}>
-                {a.stale ? `No news since ${day(a.updatedAt)}, so check it` : `Reported ${day(a.updatedAt)}`}
-              </p>
-            )}
-            {a.link && !a.needsYou && <AgentLink href={a.link} />}
+            <ul>{agentsOf(team, d.agents).map((a) => <Agent key={a.key} agent={a} />)}</ul>
           </li>
         ))}
       </ul>
@@ -164,19 +269,23 @@ function Team({ team }: { team: AgentLine[] }) {
 /** Beside the chat on a laptop: every agent's state at a glance. */
 function LiveTeam({ team }: { team: AgentLine[] }) {
   return (
-    <aside aria-label="Your agents now" className="relative hidden overflow-y-auto border-l border-[rgba(232,184,74,0.18)] p-5 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:block">
-      <h2 className="text-lg font-semibold text-gold">Your agents now</h2>
-      <ul className="mt-3 space-y-1">
-        {team.map((a) => (
-          <li key={a.key}>
-            <a href={a.needsYou ? "#today" : "#team"} className="flex min-h-[44px] items-center gap-3 rounded-lg px-2 py-1.5 leading-tight hover:bg-[rgba(232,184,74,0.08)]">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AGENT_STATUS[a.status].color, boxShadow: a.status === "off" ? "none" : `0 0 10px ${AGENT_STATUS[a.status].color}` }} />
-              <span className="min-w-0 flex-1 text-base text-white">{a.name}</span>
-              <span className={`text-sm ${a.needsYou ? "font-semibold text-gold" : QUIET}`}>{a.needsYou ? "Needs you" : AGENT_STATUS[a.status].label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+    <aside aria-label="Your team now" className="relative hidden overflow-y-auto border-l border-[rgba(232,184,74,0.18)] p-5 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:block">
+      {DEPARTMENTS.map((d) => (
+        <section key={d.key} className="mb-5">
+          <h2 className="px-2 text-base font-semibold text-gold">{d.name}</h2>
+          <ul className="mt-1">
+            {agentsOf(team, d.agents).map((a) => (
+              <li key={a.key}>
+                <a href={a.needsYou ? "#today" : `#chat/${a.key}`} className="flex min-h-[40px] items-center gap-3 rounded-lg px-2 py-1 leading-tight hover:bg-[rgba(232,184,74,0.08)]">
+                  <StatusDot status={a.status} />
+                  <span className="min-w-0 flex-1 text-base text-white">{a.name}</span>
+                  <span className={`text-sm ${a.needsYou ? "font-semibold text-gold" : QUIET}`}>{a.needsYou ? "Needs you" : AGENT_STATUS[a.status].label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </aside>
   );
 }
@@ -222,12 +331,19 @@ export default function MarketingAgentPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("chat");
+  const [talkingTo, setTalkingTo] = useState(""); // an agent's key, or empty for the manager
+  const [opened, setOpened] = useState<string[]>([]); // chats stay open behind the others, so an answer is never cut off
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The tab lives in the address, so Telegram buttons and the phone's back button work
   useEffect(() => {
     const read = () => {
       const hash = window.location.hash.slice(1);
+      const agent = hash.match(/^chat\/(\w+)$/)?.[1] ?? "";
+      if (agent || hash === "chat" || hash === "") {
+        setTalkingTo(agent);
+        if (agent) setOpened((prev) => (prev.includes(agent) ? prev : [...prev, agent]));
+      }
       const next = TABS.find((t) => t.key === hash)?.key ?? (hash === "approve" ? "today" : "chat");
       setTab(next);
       if (hash === "approve") setTimeout(() => document.getElementById("approve")?.scrollIntoView(), 50);
@@ -249,6 +365,18 @@ export default function MarketingAgentPage() {
     load().catch((e: Error) => setError(e.message || "Could not load this page."));
   }, [load]);
 
+  // Look for an agent's answer while one is awaited, and whenever the owner comes back to the app
+  const awaiting = !!data?.requests.some((r) => r.status !== "answered");
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") void load().catch(() => {}); };
+    document.addEventListener("visibilitychange", refresh);
+    const timer = awaiting ? setInterval(refresh, 60_000) : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      clearInterval(timer);
+    };
+  }, [awaiting, load]);
+
   const send: Send = async (body) => {
     setBusy(true);
     setError("");
@@ -268,10 +396,12 @@ export default function MarketingAgentPage() {
   const replies = data?.leads.filter((l) => l.status === "replied") ?? [];
   const others = data?.leads.filter((l) => l.status !== "draft" && l.status !== "replied") ?? [];
   const needs = data?.team.filter((a) => a.needsYou).length ?? 0;
+  const talkers: Talker[] = [...DEPARTMENTS, ...(data?.team ?? [])];
+  const talker = talkers.find((t) => t.key === talkingTo);
   const current = MODES.find((m) => m.mode === data?.mode);
 
   return (
-    <div className="manager flex h-[100dvh] flex-col pt-[env(safe-area-inset-top)] text-[1.05rem] leading-relaxed text-[rgba(232,234,242,0.92)] lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[270px_minmax(0,1fr)_320px]">
+    <div className={`manager flex h-[100dvh] flex-col pt-[env(safe-area-inset-top)] text-[1.05rem] leading-relaxed text-[rgba(232,234,242,0.92)] lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] ${tab === "team" ? "" : "xl:grid-cols-[270px_minmax(0,1fr)_320px]"}`}>
       <div aria-hidden="true" className="manager-grid pointer-events-none fixed inset-0" />
 
       <header className="relative flex items-center gap-3 border-b border-[rgba(232,184,74,0.18)] px-4 py-2.5 lg:border-b-0 lg:border-r lg:py-5">
@@ -282,12 +412,20 @@ export default function MarketingAgentPage() {
         </div>
       </header>
 
-      <div className={tab === "chat" ? "relative min-h-0 flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-1" : "hidden"}>
-        <Chat visible={tab === "chat"} onChanged={() => void load().catch(() => {})} />
+      <div className={tab === "chat" ? "relative flex min-h-0 flex-1 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1" : "hidden"}>
+        <Talkers talker={talker} />
+        {[undefined, ...talkers.filter((t) => opened.includes(t.key))].map((agent) => {
+          const visible = tab === "chat" && agent?.key === talker?.key;
+          return (
+            <div key={agent?.key ?? "manager"} className={visible ? "min-h-0 flex-1" : "hidden"}>
+              <Chat agent={agent} requests={data?.requests ?? []} visible={visible} onChanged={() => void load().catch(() => {})} />
+            </div>
+          );
+        })}
       </div>
 
       <main ref={panelRef} className={tab === "chat" ? "hidden" : "relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-10"}>
-        <div className="mx-auto max-w-2xl">
+        <div className={`mx-auto ${tab === "team" ? "max-w-4xl" : "max-w-2xl"}`}>
           {error && (
             <p role="alert" className="sticky top-0 z-10 mb-6 rounded-md border border-[#c86464] bg-[#3a1418] px-4 py-3 text-base">{error}</p>
           )}
@@ -403,6 +541,7 @@ export default function MarketingAgentPage() {
           {tab === "team" && data && (
             <>
               <Team team={data.team} />
+              <Requests requests={data.requests} pickup={data.pickup} />
               <Section title="Planning and emails">
                 <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(232,184,74,0.35)]" role="group" aria-label="Agent switch">
                   {MODES.map((m) => (
@@ -476,7 +615,7 @@ export default function MarketingAgentPage() {
         </ul>
       </nav>
 
-      {data && <LiveTeam team={data.team} />}
+      {data && tab !== "team" && <LiveTeam team={data.team} />}
     </div>
   );
 }

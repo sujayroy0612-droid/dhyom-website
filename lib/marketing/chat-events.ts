@@ -1,6 +1,7 @@
 // Shared between the manager's chat route (server) and the chat screen (browser).
 
 import type { ConfirmedChange } from "@/lib/marketing/changes";
+import type { TalkerKey } from "@/lib/marketing/types";
 
 export interface ContactCard {
   name: string;
@@ -29,5 +30,7 @@ export const MAX_MESSAGE = 1000;
 export const MAX_WITH_NOTES = 3000;
 
 export interface ManagerChatRequest {
+  /** Who the owner is talking to. Left out for the manager. */
+  agent?: TalkerKey;
   messages: { role: "user" | "assistant"; content: string }[];
 }

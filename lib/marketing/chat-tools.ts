@@ -10,8 +10,10 @@ import { Change, proposeChange } from "@/lib/marketing/changes";
 import type { ManagerEvent } from "@/lib/marketing/chat-events";
 import { googleNumbers } from "@/lib/marketing/google";
 import { weeklyNumbers } from "@/lib/marketing/manager";
+import { recentRequests } from "@/lib/marketing/requests";
 import { getMode, latestPlan, must } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
+import { AGENT_NAMES, DEPARTMENTS } from "@/lib/marketing/types";
 
 // No tool changes anything: propose_change only puts a card on the screen. Phone numbers and emails never go to the AI: show_contact sends them straight to the owner's screen.
 
@@ -108,7 +110,7 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
     betaZodTool({
       name: "get_team",
       description:
-        "What every marketing agent is doing: reels, Instagram, comment to DM, creators, Pinterest, search guides, WhatsApp offers, " +
+        "What every marketing agent is doing: reels, content calendar, Instagram, comment to DM, creators, Pinterest, search guides, WhatsApp offers, " +
         "customer list, website and Google. Includes each agent's newest report and what it needs from the owner, plus this week's plan and tasks.",
       inputSchema: z.object({}),
       run: async () => {
@@ -117,9 +119,11 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
         return JSON.stringify({
           team: team.map((a) => ({
             agent: a.name,
+            reports_to: DEPARTMENTS.find((d) => d.agents.some((k) => k === a.key))?.name,
             job: a.job,
             status: a.status,
             report: a.summary,
+            planned_posts: a.posts,
             needs_owner: a.needsYou,
             reported_on: a.updatedAt ? indianDay(a.updatedAt) : "live",
             overdue: a.stale || undefined,
@@ -128,6 +132,24 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
             ? { made_on: indianDay(plan.created_at), ...plan.result.plan }
             : mode === "off" ? "Planning is switched off." : "No plan yet. It is made on Monday morning.",
         });
+      },
+    }),
+
+    betaZodTool({
+      name: "get_requests",
+      description: "The newest 20 requests the owner sent to the agents, with their status and the agent's answer, such as a new reel script or a link to the new video.",
+      inputSchema: z.object({}),
+      run: async () => {
+        status("Reading your requests");
+        const requests = await recentRequests();
+        return JSON.stringify(requests.map((r) => ({
+          agent: AGENT_NAMES[r.agent],
+          asked_on: indianDay(r.created_at),
+          request: r.request,
+          status: { new: "sent, not picked up yet", working: "being worked on", answered: "answered" }[r.status],
+          answer: r.reply ?? undefined,
+          link: r.link ?? undefined,
+        })));
       },
     }),
 
@@ -348,8 +370,9 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
       name: "propose_change",
       description:
         "Prepare one change and show it to the owner as a card with a Confirm button. Nothing is saved until they tap it. " +
-        "It can change an order's status, a product's stock, price, MRP or costs, a raw material's stock, tick a weekly task, or add an offline sale (not Amazon, Flipkart or Meesho: those units go on the Inventory page). " +
-        "Use it only when the owner's own message asks for the change and gives the new value. Look up the product or order first. Call it once for each change.",
+        "It can change an order's status, a product's stock, price, MRP or costs, a raw material's stock, tick a weekly task, add an offline sale (not Amazon, Flipkart or Meesho: those units go on the Inventory page), " +
+        "or send a request to an agent, such as a change to a reel or its script. " +
+        "Use it only when the owner's own message asks for the change and says what it should be. Look up the product or order first. Call it once for each change.",
       inputSchema: z.object({ change: Change }),
       run: async ({ change }) => {
         status("Preparing the change");

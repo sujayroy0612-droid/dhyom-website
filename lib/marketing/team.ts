@@ -1,18 +1,19 @@
 import { adminClient } from "@/lib/agent/catalogue";
 import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
-import { writesEmails, type AgentLine, type AgentStatus } from "@/lib/marketing/types";
+import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus, type PlannedPost } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { reviewUrl } from "@/lib/traffic/guides";
 
 /** Agents that run outside this website and send their own report. `staleAfter` is in days. */
 export const REPORTING = {
-  reels: { name: "Reels", job: "Writes, makes and posts your Instagram reels", staleAfter: 3 },
-  instagram: { name: "Instagram", job: "Checks how your reels and profile are doing", staleAfter: 8 },
-  comment_dm: { name: "Comment to DM", job: "Sends a product link to people who comment on a reel", staleAfter: 3 },
-  creators: { name: "Creators", job: "Finds small creators and follows up on their reels", staleAfter: 4 },
-  pinterest: { name: "Pinterest", job: "Turns your products and guides into pins", staleAfter: 8 },
-  whatsapp_offers: { name: "WhatsApp offers", job: "Sends an offer to buyers who said yes, after you approve", staleAfter: 3 },
+  reels: { name: AGENT_NAMES.reels, job: "Writes, makes and posts your Instagram reels", staleAfter: 3 },
+  calendar: { name: AGENT_NAMES.calendar, job: "Plans which reel or post goes out on which day", staleAfter: 8 },
+  instagram: { name: AGENT_NAMES.instagram, job: "Checks how your reels and profile are doing", staleAfter: 8 },
+  comment_dm: { name: AGENT_NAMES.comment_dm, job: "Sends a product link to people who comment on a reel", staleAfter: 3 },
+  creators: { name: AGENT_NAMES.creators, job: "Finds small creators and follows up on their reels", staleAfter: 4 },
+  pinterest: { name: AGENT_NAMES.pinterest, job: "Turns your products and guides into pins", staleAfter: 8 },
+  whatsapp_offers: { name: AGENT_NAMES.whatsapp_offers, job: "Sends an offer to buyers who said yes, after you approve", staleAfter: 3 },
 } as const;
 export type ReportingAgent = keyof typeof REPORTING;
 
@@ -23,6 +24,7 @@ interface ReportRow {
   needs_you: string | null;
   link: string | null;
   numbers: Record<string, number>;
+  posts: PlannedPost[] | null;
   updated_at: string;
 }
 
@@ -45,7 +47,7 @@ async function outreachLine(): Promise<AgentLine> {
   ].filter(Boolean);
   return {
     key: "outreach",
-    name: "Outreach emails",
+    name: AGENT_NAMES.outreach,
     job: "Finds gift shops, companies and creators, and writes to them",
     status: !on ? "off" : drafts > 0 ? "waiting" : "working",
     summary: `${many(rows.filter((r) => r.sent_at).length, "email")} sent so far. ${on ? `${many(drafts, "draft")} ready.` : "Switched off, so no new emails are written."}`,
@@ -65,7 +67,7 @@ async function guidesLine(): Promise<AgentLine> {
   const draft = guides.find((g) => g.status === "draft");
   return {
     key: "guides",
-    name: "Search guides",
+    name: AGENT_NAMES.guides,
     job: "Writes one guide a week so people find you on Google",
     status: draft ? "waiting" : "working",
     summary: published[0]
@@ -89,7 +91,7 @@ async function websiteLine(): Promise<AgentLine> {
   const visitors = (type: string) => new Set(rows.filter((r) => r.event_type === type).map((r) => r.session_id)).size;
   return {
     key: "website",
-    name: "Website and shop assistant",
+    name: AGENT_NAMES.website,
     job: "Answers shoppers and takes orders on dhyom.in",
     status: "working",
     summary: `Last 7 days: ${many(visitors("product_view"), "visitor")} looked at products, ${visitors("add_to_cart")} added to cart, ${many(must("Read orders", orders).length, "order")}. Only visitors who accept cookies are counted.`,
@@ -105,7 +107,7 @@ async function customersLine(): Promise<AgentLine> {
   const having = (choice: string) => rows.filter((r) => r.choice === choice).length;
   return {
     key: "customers",
-    name: "Customer list",
+    name: AGENT_NAMES.customers,
     job: "Collects your buyers and who agreed to WhatsApp offers",
     status: "working",
     summary: `${many(having("yes"), "person", "people")} said yes to offers, ${having("no")} said no.`,
@@ -118,8 +120,8 @@ async function customersLine(): Promise<AgentLine> {
 
 function googleLine(google: GoogleNumbers | null): AgentLine {
   const line = {
-    key: "google",
-    name: "Google numbers",
+    key: "google" as const,
+    name: AGENT_NAMES.google,
     job: "Shows where visitors come from and what people search on Google",
     needsYou: null,
     link: "https://analytics.google.com",
@@ -160,36 +162,38 @@ function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLin
     updatedAt: row.updated_at,
     // An agent that is switched off has nothing new to say
     stale: row.status !== "off" && new Date(row.updated_at) < new Date(daysAgo(staleAfter)),
+    posts: row.posts ?? undefined,
   };
 }
 
 /** One line per agent. Those on this website are read live, the others show their last report. */
 export async function teamReport(google: Promise<GoogleNumbers | null> = googleNumbers()): Promise<AgentLine[]> {
-  const failed = (key: string, name: string) => (err: unknown): AgentLine => {
+  const failed = (key: AgentKey) => (err: unknown): AgentLine => {
     console.error(`[marketing-team] ${key}`, err);
-    return { key, name, job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
+    return { key, name: AGENT_NAMES[key], job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
   };
   const [reports, outreach, guides, website, customers, googleReport] = await Promise.all([
     adminClient().from("agent_reports").select("*"),
-    outreachLine().catch(failed("outreach", "Outreach emails")),
-    guidesLine().catch(failed("guides", "Search guides")),
-    websiteLine().catch(failed("website", "Website and shop assistant")),
-    customersLine().catch(failed("customers", "Customer list")),
-    google.then(googleLine).catch(failed("google", "Google numbers")),
+    outreachLine().catch(failed("outreach")),
+    guidesLine().catch(failed("guides")),
+    websiteLine().catch(failed("website")),
+    customersLine().catch(failed("customers")),
+    google.then(googleLine).catch(failed("google")),
   ]);
   const rows = must("Read agent reports", reports) as ReportRow[];
   const reported = (key: ReportingAgent) => reportedLine(key, rows.find((r) => r.agent === key));
   return [
     reported("reels"),
+    reported("calendar"),
     reported("instagram"),
     reported("comment_dm"),
     reported("creators"),
     reported("pinterest"),
     guides,
-    outreach,
-    reported("whatsapp_offers"),
-    customers,
-    website,
     googleReport,
+    reported("whatsapp_offers"),
+    website,
+    customers,
+    outreach,
   ];
 }

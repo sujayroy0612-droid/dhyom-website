@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { forgetChat } from "@/components/manager/Chat";
+import { forgetChats } from "@/components/manager/Chat";
 import { supabase } from "@/lib/supabase/client";
 
 const GROUPS = [
@@ -85,7 +85,7 @@ export default function More() {
   const router = useRouter();
 
   async function logout() {
-    forgetChat();
+    forgetChats();
     await supabase.auth.signOut();
     router.replace("/admin/login?next=/admin/marketing-agent");
   }

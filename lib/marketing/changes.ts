@@ -2,6 +2,8 @@ import { z } from "zod";
 import { createOfflineSale } from "@/lib/admin/offline-sales";
 import { adminClient } from "@/lib/agent/catalogue";
 import { latestPlan, must } from "@/lib/marketing/store";
+import { pickupTime, sendRequest } from "@/lib/marketing/requests";
+import { AGENT_KEYS, AGENT_NAMES } from "@/lib/marketing/types";
 import type { ChangeCard } from "@/lib/marketing/chat-events";
 
 // Changes the owner can make from the manager's chat. The AI only prepares one. It is saved when the owner taps
@@ -53,6 +55,12 @@ export const Change = z.discriminatedUnion("type", [
       .array(z.object({ product_id: z.guid(), quantity: z.number().int().min(1).max(10_000), unit_price: amount.describe("Rupees for one piece, as the owner said it") }))
       .min(1)
       .max(20),
+  }),
+  z.object({
+    type: z.literal("agent_request"),
+    agent: z.enum(AGENT_KEYS),
+    request: z.string().trim().min(5).max(1500)
+      .describe("What the owner wants, in the owner's own words, with which reel or thing it is about. Add nothing they did not say"),
   }),
 ]);
 export type Change = z.infer<typeof Change>;
@@ -152,6 +160,17 @@ async function prepare(change: Change): Promise<Prepared> {
         },
       };
     }
+
+    case "agent_request":
+      return {
+        title: `Send to ${AGENT_NAMES[change.agent]}`,
+        lines: [
+          { label: "Your request", to: change.request },
+          { label: "When", to: pickupTime() },
+        ],
+        before: null,
+        save: (id) => sendRequest(id, change.agent, change.request),
+      };
 
     case "offline_sale": {
       const products = must("Read products", await sb.from("products").select("id,name,stock").in("id", change.items.map((i) => i.product_id))) as
