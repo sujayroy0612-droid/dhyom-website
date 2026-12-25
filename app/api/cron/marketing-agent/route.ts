@@ -8,7 +8,8 @@ import { recordAnswers, sendDue } from "@/lib/marketing/outreach";
 import { findLeads } from "@/lib/marketing/prospector";
 import { WEEKLY_SPEND_LIMIT, getMode, latestPlan, leadsWith, logRun, spentThisWeek, startOfToday } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
-import type { AgentLine, LeadKind } from "@/lib/marketing/types";
+import { sendTelegram, telegramChat } from "@/lib/marketing/telegram";
+import { writesEmails, type AgentLine, type LeadKind } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { escapeHtml } from "@/lib/traffic/guides";
 
@@ -19,26 +20,46 @@ const OWNER_EMAIL = "dhyomecom@gmail.com";
 const MAX_WAITING = 5;
 const KIND_BY_DAY: Record<string, LeadKind> = { Tue: "gifting", Wed: "creator", Thu: "corporate", Fri: "gifting", Sat: "creator" };
 
-const list = (items: string[]) => `<ul style="padding-left:18px">${items.map((i) => `<li style="margin-bottom:6px">${i}</li>`).join("")}</ul>`;
-
 /** The manager's daily report: what needs the owner first, then one line per agent. */
-async function emailOwner(updates: string[], team: AgentLine[]): Promise<void> {
+async function sendReport(updates: string[], team: AgentLine[]): Promise<void> {
   const needs = team.filter((a) => a.needsYou);
-  const line = (a: AgentLine, text: string) => `<strong>${escapeHtml(a.name)}:</strong> ${escapeHtml(text)}`;
   const quiet = (a: AgentLine) => (a.stale ? " (this report is old, so check it)" : "");
   const problems = team.filter((a) => a.status === "problem").length;
-  const subject = needs.length
+  const headline = needs.length
     ? `${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you`
     : problems ? "an agent has a problem" : "nothing needs you today";
+  const title = `Dhyom daily report: ${headline}`;
+  const sections = [
+    { heading: "Needs you", items: needs.map((a) => ({ name: a.name, text: a.needsYou! })) },
+    { heading: "New today", items: updates.map((text) => ({ name: "", text })) },
+    { heading: "Your team", items: team.map((a) => ({ name: a.name, text: a.summary + quiet(a) })) },
+  ].filter((s) => s.items.length > 0);
+  const page = { text: "Open your marketing page", url: `${BASE_URL}/admin/marketing-agent` };
+
+  let warning = "";
+  try {
+    const chat = await telegramChat();
+    if (chat) {
+      const text = sections.map((s) => `${s.heading.toUpperCase()}\n${s.items.map((i) => `• ${i.name && `${i.name}: `}${i.text}`).join("\n")}`);
+      await sendTelegram(chat, [title, ...text].join("\n\n"), page);
+      return;
+    }
+  } catch (err) {
+    // The report still has to arrive, so it goes by email and says why
+    console.error("[marketing-agent] Telegram", err);
+    warning = `This came by email because Telegram did not work: ${err instanceof Error ? err.message : "unknown error"}`;
+  }
+
+  const list = (items: { name: string; text: string }[]) =>
+    `<ul style="padding-left:18px">${items.map((i) => `<li style="margin-bottom:6px">${i.name && `<strong>${escapeHtml(i.name)}:</strong> `}${escapeHtml(i.text)}</li>`).join("")}</ul>`;
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `Dhyom <${process.env.RESEND_FROM_EMAIL ?? "hello@dhyom.in"}>`,
     to: OWNER_EMAIL,
-    subject: `Dhyom daily report: ${subject}`,
+    subject: title,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px">
-${needs.length ? `<h2 style="font-size:17px">Needs you</h2>${list(needs.map((a) => line(a, a.needsYou!)))}` : ""}
-${updates.length ? `<h2 style="font-size:17px">New today</h2>${list(updates.map(escapeHtml))}` : ""}
-<h2 style="font-size:17px">Your team</h2>${list(team.map((a) => line(a, a.summary + quiet(a))))}
-<p><a href="${BASE_URL}/admin/marketing-agent" style="background:#3D1428;color:#fff;padding:12px 20px;text-decoration:none;display:inline-block">Open your marketing page</a></p></div>`,
+${warning && `<p>${escapeHtml(warning)}</p>`}
+${sections.map((s) => `<h2 style="font-size:17px">${s.heading}</h2>${list(s.items)}`).join("\n")}
+<p><a href="${page.url}" style="background:#3D1428;color:#fff;padding:12px 20px;text-decoration:none;display:inline-block">${page.text}</a></p></div>`,
   });
   if (error) throw new Error(`Email failed: ${error.message}`);
 }
@@ -105,7 +126,7 @@ export async function GET(req: NextRequest) {
     }
     const kind = KIND_BY_DAY[day];
     const count = MAX_WAITING - (await leadsWith(["draft"])).length;
-    if (!kind || count <= 0) return;
+    if (!writesEmails(mode) || !kind || count <= 0) return;
     const { products } = await loadCatalogue();
     await paid("leads", async (meter) => {
       const saved = await findLeads({ kind, count, products, meter });
@@ -114,6 +135,6 @@ export async function GET(req: NextRequest) {
     });
   });
 
-  await step("Your daily report", async () => emailOwner([...news, ...problems], await teamReport()));
+  await step("Your daily report", async () => sendReport([...news, ...problems], await teamReport()));
   return NextResponse.json({ mode, news, problems });
 }

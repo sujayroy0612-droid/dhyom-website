@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { adminFetch } from "@/lib/admin/fetch";
-import { SIGNATURE, type AgentLine, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
+import { SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
 
 const API = "/api/admin/marketing-agent";
 
 const MODES: { mode: Mode; label: string; note: string }[] = [
   { mode: "off", label: "Off", note: "The agent does nothing and costs nothing." },
-  { mode: "prepare", label: "Prepare only", note: "Plans your week, finds people and writes emails. Sends nothing." },
-  { mode: "send", label: "Send approved", note: "Also sends the emails you approve, up to 5 a day at about 10 AM." },
+  { mode: "prepare", label: "No emails", note: "Plans your week and sends your daily report. Writes no emails to shops or creators." },
+  { mode: "send", label: "With emails", note: "Also finds shops and creators, writes to them, and sends only the emails you approve, up to 5 a day." },
 ];
 
 const KIND = { creator: "Creator", gifting: "Gifting partner", corporate: "Company gifting" };
@@ -214,7 +214,8 @@ export default function MarketingAgentPage() {
     }
   };
 
-  const drafts = data?.leads.filter((l) => l.status === "draft") ?? [];
+  const emailsOn = !!data && writesEmails(data.mode);
+  const drafts = emailsOn ? data.leads.filter((l) => l.status === "draft") : [];
   const replies = data?.leads.filter((l) => l.status === "replied") ?? [];
   const others = data?.leads.filter((l) => l.status !== "draft" && l.status !== "replied") ?? [];
   const current = MODES.find((m) => m.mode === data?.mode);
@@ -250,7 +251,7 @@ export default function MarketingAgentPage() {
               ))}
             </div>
             <p className={`mt-2 text-base ${QUIET}`}>
-              {current?.note} Gmail is {data.gmailReady ? "connected" : "not connected yet"}. AI cost in the last 7 days: $
+              {current?.note} {emailsOn && `Gmail is ${data.gmailReady ? "connected" : "not connected yet"}. `}AI cost in the last 7 days: $
               {data.spentThisWeek.toFixed(2)} of ${data.weeklyLimit.toFixed(2)}.
             </p>
 
@@ -304,7 +305,7 @@ export default function MarketingAgentPage() {
               )}
             </Section>
 
-            <Section id="approve" title={`Emails and guides to approve (${drafts.length + (data.guide ? 1 : 0)})`}>
+            <Section id="approve" title={`${emailsOn ? "Emails and guides" : "Guides"} to approve (${drafts.length + (data.guide ? 1 : 0)})`}>
               <ul className="space-y-4">
                 {data.guide && (
                   <li className={CARD}>

@@ -4,9 +4,9 @@ import { z } from "zod";
 import { adminClient, loadCatalogue } from "@/lib/agent/catalogue";
 import type { CostMeter } from "@/lib/marketing/cost";
 import { googleNumbers } from "@/lib/marketing/google";
-import { daysAgo, latestPlan, leadsWith, must } from "@/lib/marketing/store";
+import { daysAgo, getMode, latestPlan, leadsWith, must } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
-import type { Numbers, WeekPlan } from "@/lib/marketing/types";
+import { writesEmails, type Numbers, type WeekPlan } from "@/lib/marketing/types";
 
 // Runs once a week and only reads a page of numbers, so the best model costs a few cents.
 const MODEL = process.env.DHYOM_MANAGER_MODEL || "claude-opus-5-6";
@@ -43,12 +43,17 @@ const Plan = z.object({
   }),
 });
 
-const SYSTEM = `You are the marketing manager and head of all marketing agents for Dhyom (dhyom.in), a small, new Indian shop for incense, soy candles, Ganesha idols, Navagraha bracelets and gift hampers. The owner is a beginner with no marketing budget and about 30 minutes a day. Each Monday you read last week's numbers and choose the 3 tasks that matter most.
+const systemPrompt = (emailsOn: boolean) => `You are the marketing manager and head of all marketing agents for Dhyom (dhyom.in), a small, new Indian shop for incense, soy candles, Ganesha idols, Navagraha bracelets and gift hampers. The owner is a beginner with no marketing budget and very little time. Each Monday you read last week's numbers and choose the 3 tasks that matter most.
 
 What already runs, and what each part needs from the owner. The "team" list in the message is each agent's newest report, so trust it over this list when they differ. An agent marked stale has not reported lately, so do not assume it is working:
 - Search guides: written every Monday, needs approval. Pinterest pins follow by themselves.
-- Outreach emails: the agent finds creators, gifting partners and companies and writes to them. The owner approves each email and answers replies personally.
+${
+  emailsOn
+    ? "- Outreach emails: the agent finds creators, gifting partners and companies and writes to them. The owner approves each email and answers replies personally."
+    : "- Outreach to creators, gift shops and companies happens on Instagram only. The owner has switched outreach emails off, so never suggest emailing anyone."
+}
 - Instagram reels: made and posted by the reels agent. People who comment get a product link once that is switched on.
+- Instagram numbers: how many people reels reach, how many skip in the first 3 seconds, and taps on the profile link. Use them to choose what to post next.
 - Creators and WhatsApp offers: each has its own agent. The owner packs the creator boxes and approves each day's offers.
 - Email series for new subscribers: runs by itself.
 - Google product listings: free and always on.
@@ -66,9 +71,9 @@ Rules:
 - Visitor numbers count only people who accepted cookies, and counting started on 24 December 2026. Zero visitors before that date means "not counted", never "nobody came" and never growth since then.
 - "google" holds Google Analytics and Google Search numbers. Analytics includes the owner's own visits and some bots. Use the sources to say which channel brings people, and the searches to learn what buyers look for. Its visitor count can differ a little from the website's own counter.
 - A reply from a real person always comes first. Next comes anything an agent needs from the owner that is blocking it.
-- The 3 tasks together take at most 150 minutes for the week. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
+- The 3 tasks together take at most 60 minutes for the week. Choose what only the owner can do: a quick approval, a reply, a packed box or a personal message. Never ask them to film, design, edit a profile or write posts, because their agents do that. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
 - WhatsApp posts and messages are sent by the owner by hand, only to people who have written to Dhyom or bought from it. Warm, short and personal, in simple English with natural Hindi words. Product facts come only from the product list. Give no prices, discounts, stock claims or delivery promises.
-- No paid ads, and no mass or automatic messages on Instagram.
+- No paid ads, and no mass or automatic messages on Instagram. A first message to someone there is written and sent by the owner by hand.
 - Simple English, no marketing jargon.`;
 
 const AI_SEARCHES = [
@@ -155,6 +160,7 @@ export async function weeklyNumbers(): Promise<Numbers> {
 }
 
 export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numbers: Numbers }> {
+  const emailsOn = writesEmails(await getMode());
   const googleRead = googleNumbers();
   const [numbers, team, google, last, drafts, replied, { products }] = await Promise.all([
     weeklyNumbers(),
@@ -182,7 +188,7 @@ export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numb
     max_tokens: 8000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: SYSTEM,
+    system: systemPrompt(emailsOn),
     output_config: { effort: "medium", format: betaZodOutputFormat(Plan) },
     messages: [
       {
@@ -199,7 +205,7 @@ export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numb
             : "not available",
           products: products.filter((p) => p.inStock).map((p) => `${p.name} (${p.label}). ${p.details}`),
           last_week_plan: last?.result.plan ?? "This is the first week.",
-          outreach_emails_waiting_for_approval: drafts.length,
+          outreach_emails_waiting_for_approval: emailsOn ? drafts.length : 0,
           people_who_replied: replied.slice(-10).map((l) => ({ name: l.name, kind: l.kind, on: l.replied_at })),
         }),
       },

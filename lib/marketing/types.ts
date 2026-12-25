@@ -1,6 +1,8 @@
 // Shared between the marketing agent's server code and its admin page.
 
+/** "prepare" makes the weekly plan and daily report. Only "send" also writes outreach emails, and sends the approved ones. */
 export type Mode = "off" | "prepare" | "send";
+export const writesEmails = (mode: Mode) => mode === "send";
 export type LeadKind = "creator" | "gifting" | "corporate";
 export type LeadStatus =
   | "draft" | "approved" | "sending" | "sent" | "followed_up" | "replied" | "bounced" | "failed" | "skipped";

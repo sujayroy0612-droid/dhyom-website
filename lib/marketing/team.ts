@@ -1,13 +1,14 @@
 import { adminClient } from "@/lib/agent/catalogue";
 import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
-import type { AgentLine, AgentStatus } from "@/lib/marketing/types";
+import { writesEmails, type AgentLine, type AgentStatus } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { reviewUrl } from "@/lib/traffic/guides";
 
 /** Agents that run outside this website and send their own report. `staleAfter` is in days. */
 export const REPORTING = {
   reels: { name: "Reels", job: "Writes, makes and posts your Instagram reels", staleAfter: 3 },
+  instagram: { name: "Instagram", job: "Checks how your reels and profile are doing", staleAfter: 8 },
   comment_dm: { name: "Comment to DM", job: "Sends a product link to people who comment on a reel", staleAfter: 3 },
   creators: { name: "Creators", job: "Finds small creators and follows up on their reels", staleAfter: 4 },
   pinterest: { name: "Pinterest", job: "Turns your products and guides into pins", staleAfter: 8 },
@@ -34,7 +35,9 @@ async function outreachLine(): Promise<AgentLine> {
   ]);
   const rows = must("Read outreach", leads) as { status: string; sent_at: string | null }[];
   const having = (status: string) => rows.filter((r) => r.status === status).length;
-  const drafts = having("draft");
+  const on = writesEmails(mode);
+  // Drafts written before the emails were switched off need nothing from the owner
+  const drafts = on ? having("draft") : 0;
   const replied = having("replied");
   const needs = [
     replied > 0 && `Answer ${many(replied, "person", "people")} who replied`,
@@ -44,8 +47,8 @@ async function outreachLine(): Promise<AgentLine> {
     key: "outreach",
     name: "Outreach emails",
     job: "Finds gift shops, companies and creators, and writes to them",
-    status: mode === "off" ? "off" : drafts > 0 && mode === "prepare" ? "waiting" : "working",
-    summary: `${many(rows.filter((r) => r.sent_at).length, "email")} sent so far. ${many(drafts, "draft")} ready.`,
+    status: !on ? "off" : drafts > 0 ? "waiting" : "working",
+    summary: `${many(rows.filter((r) => r.sent_at).length, "email")} sent so far. ${on ? `${many(drafts, "draft")} ready.` : "Switched off, so no new emails are written."}`,
     needsYou: needs.join(". ") || null,
     link: `${BASE_URL}/admin/marketing-agent#approve`,
     updatedAt: null,
@@ -178,6 +181,7 @@ export async function teamReport(google: Promise<GoogleNumbers | null> = googleN
   const reported = (key: ReportingAgent) => reportedLine(key, rows.find((r) => r.agent === key));
   return [
     reported("reels"),
+    reported("instagram"),
     reported("comment_dm"),
     reported("creators"),
     reported("pinterest"),
