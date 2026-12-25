@@ -17,7 +17,7 @@ function wakeUp(): { url: string; token: string } | null {
 
 /** How long a request can wait, said the same way everywhere. */
 export const pickupTime = () =>
-  wakeUp() ? "It reaches your team within a few minutes." : "Your team checks for new requests every 2 hours, from 10 AM to 10 PM.";
+  wakeUp() ? "It reaches your team within a few minutes." : "Your team checks for new requests every 2 hours, from 10 AM to 10 PM, while your laptop is on.";
 
 async function wakeTeam(agent: AgentKey, request: string, replyKey: string): Promise<void> {
   const team = wakeUp();
