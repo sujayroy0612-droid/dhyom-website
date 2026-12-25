@@ -3,6 +3,7 @@ import { z } from "zod";
 import { adminClient } from "@/lib/agent/catalogue";
 import { gmailReady } from "@/lib/marketing/gmail";
 import { WEEKLY_SPEND_LIMIT, getMode, latestPlan, must, spentThisWeek } from "@/lib/marketing/store";
+import { teamReport } from "@/lib/marketing/team";
 import type { DashboardData, Lead } from "@/lib/marketing/types";
 import { reviewUrl } from "@/lib/traffic/guides";
 
@@ -26,7 +27,8 @@ const fail = (err: unknown) => {
 export async function GET() {
   try {
     const sb = adminClient();
-    const [mode, plan, spent, guide, leads] = await Promise.all([
+    const [team, mode, plan, spent, guide, leads] = await Promise.all([
+      teamReport(),
       getMode(),
       latestPlan(),
       spentThisWeek(),
@@ -35,6 +37,7 @@ export async function GET() {
     ]);
     const waiting = must("Read the guide", guide) as { id: string; title: string } | null;
     return NextResponse.json({
+      team,
       mode,
       gmailReady: gmailReady(),
       plan,

@@ -50,7 +50,24 @@ export interface PlanRun {
   result: { plan: WeekPlan; numbers: Numbers };
 }
 
+export type AgentStatus = "working" | "waiting" | "off" | "problem";
+
+/** What one agent reports to the marketing manager. */
+export interface AgentLine {
+  key: string;
+  name: string;
+  job: string;
+  status: AgentStatus;
+  summary: string;
+  needsYou: string | null;
+  link: string | null;
+  /** Null when the line is read live. */
+  updatedAt: string | null;
+  stale: boolean;
+}
+
 export interface DashboardData {
+  team: AgentLine[];
   mode: Mode;
   gmailReady: boolean;
   plan: PlanRun | null;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { adminFetch } from "@/lib/admin/fetch";
-import { SIGNATURE, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
+import { SIGNATURE, type AgentLine, type DashboardData, type Lead, type Mode } from "@/lib/marketing/types";
 
 const API = "/api/admin/marketing-agent";
 
@@ -25,6 +25,13 @@ const STATUS: Record<Lead["status"], string> = {
   bounced: "Address did not work",
   failed: "Could not be sent",
   skipped: "Skipped",
+};
+
+const AGENT_STATUS: Record<AgentLine["status"], { label: string; color: string }> = {
+  working: { label: "Working", color: "#8FC79A" },
+  waiting: { label: "Waiting", color: "#E3B75F" },
+  off: { label: "Off", color: "#A89BA2" },
+  problem: { label: "Problem", color: "#F08A8A" },
 };
 
 const CARD = "rounded-lg border border-[rgba(196,163,115,0.22)] bg-[rgba(196,163,115,0.05)] p-4 sm:p-5";
@@ -90,6 +97,57 @@ function Draft({ lead, busy, send }: { lead: Lead; busy: boolean; send: Send }) 
   );
 }
 
+function AgentLink({ href }: { href: string }) {
+  const here = href.includes("/admin/marketing-agent#");
+  return (
+    <a href={here ? href.slice(href.indexOf("#")) : href} {...(here ? {} : { target: "_blank", rel: "noreferrer" })} className="inline-block py-2 text-base text-brass underline">
+      Open
+    </a>
+  );
+}
+
+function Team({ team }: { team: AgentLine[] }) {
+  const needs = team.filter((a) => a.needsYou);
+  return (
+    <>
+      <Section title={`Needs you (${needs.length})`}>
+        {needs.length === 0 && <p className={QUIET}>Nothing right now. Your agents are getting on with it.</p>}
+        <ul className="space-y-3">
+          {needs.map((a) => (
+            <li key={a.key} className={CARD}>
+              <p className="text-sm text-brass">{a.name}</p>
+              <p className="text-ivory">{a.needsYou}</p>
+              {a.link && <AgentLink href={a.link} />}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Your team">
+        <ul>
+          {team.map((a) => (
+            <li key={a.key} className="border-t border-[rgba(196,163,115,0.15)] py-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="font-semibold text-ivory">{a.name}</h3>
+                <span className="shrink-0 text-base font-semibold" style={{ color: AGENT_STATUS[a.status].color }}>
+                  {AGENT_STATUS[a.status].label}
+                </span>
+              </div>
+              <p className={`text-base ${QUIET}`}>{a.job}</p>
+              <p className="mt-1 break-words text-base">{a.summary}</p>
+              {a.updatedAt && (
+                <p className={`mt-1 text-sm ${a.stale ? "text-[#E3B75F]" : QUIET}`}>
+                  {a.stale ? `No news since ${day(a.updatedAt)}, so check it` : `Reported ${day(a.updatedAt)}`}
+                </p>
+              )}
+              {a.link && !a.needsYou && <AgentLink href={a.link} />}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+}
+
 function WhatsAppText({ title, note, text }: { title: string; note?: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -117,9 +175,9 @@ function WhatsAppText({ title, note, text }: { title: string; note?: string; tex
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-9">
+    <section id={id} className="mt-9 scroll-mt-4">
       <h2 className="mb-3 text-2xl font-semibold text-brass">{title}</h2>
       {children}
     </section>
@@ -165,7 +223,8 @@ export default function MarketingAgentPage() {
     <main className="min-h-screen bg-[#12060e] px-4 pb-20 pt-6 font-body text-lg leading-relaxed text-[rgba(245,237,224,0.9)]">
       <div className="mx-auto max-w-2xl">
         <Link href="/admin/marketing" className="inline-block py-2 text-base text-brass">← Marketing</Link>
-        <h1 className="text-3xl font-semibold text-ivory">Your marketing agent</h1>
+        <h1 className="text-3xl font-semibold text-ivory">Your marketing manager</h1>
+        <p className={`mt-1 text-base ${QUIET}`}>Every Dhyom agent reports here.</p>
 
         {error && (
           <p role="alert" className="sticky top-2 z-10 mt-4 rounded-md border border-[#c86464] bg-[#3a1418] px-4 py-3 text-base">{error}</p>
@@ -174,7 +233,10 @@ export default function MarketingAgentPage() {
 
         {data && (
           <>
-            <div className="mt-5 grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(196,163,115,0.35)]" role="group" aria-label="Agent switch">
+            <Team team={data.team} />
+
+            <h2 className="mt-9 text-2xl font-semibold text-brass">Planning and emails</h2>
+            <div className="mt-3 grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(196,163,115,0.35)]" role="group" aria-label="Agent switch">
               {MODES.map((m) => (
                 <button
                   key={m.mode}
@@ -242,7 +304,7 @@ export default function MarketingAgentPage() {
               )}
             </Section>
 
-            <Section title={`Needs your OK (${drafts.length + (data.guide ? 1 : 0)})`}>
+            <Section id="approve" title={`Emails and guides to approve (${drafts.length + (data.guide ? 1 : 0)})`}>
               <ul className="space-y-4">
                 {data.guide && (
                   <li className={CARD}>

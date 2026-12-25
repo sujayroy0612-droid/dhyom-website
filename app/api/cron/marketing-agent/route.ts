@@ -7,7 +7,8 @@ import { planWeek } from "@/lib/marketing/manager";
 import { recordAnswers, sendDue } from "@/lib/marketing/outreach";
 import { findLeads } from "@/lib/marketing/prospector";
 import { WEEKLY_SPEND_LIMIT, getMode, latestPlan, leadsWith, logRun, spentThisWeek, startOfToday } from "@/lib/marketing/store";
-import type { LeadKind } from "@/lib/marketing/types";
+import { teamReport } from "@/lib/marketing/team";
+import type { AgentLine, LeadKind } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { escapeHtml } from "@/lib/traffic/guides";
 
@@ -18,13 +19,25 @@ const OWNER_EMAIL = "dhyomecom@gmail.com";
 const MAX_WAITING = 5;
 const KIND_BY_DAY: Record<string, LeadKind> = { Tue: "gifting", Wed: "creator", Thu: "corporate", Fri: "gifting", Sat: "creator" };
 
-async function emailOwner(lines: string[]): Promise<void> {
+const list = (items: string[]) => `<ul style="padding-left:18px">${items.map((i) => `<li style="margin-bottom:6px">${i}</li>`).join("")}</ul>`;
+
+/** The manager's daily report: what needs the owner first, then one line per agent. */
+async function emailOwner(updates: string[], team: AgentLine[]): Promise<void> {
+  const needs = team.filter((a) => a.needsYou);
+  const line = (a: AgentLine, text: string) => `<strong>${escapeHtml(a.name)}:</strong> ${escapeHtml(text)}`;
+  const quiet = (a: AgentLine) => (a.stale ? " (this report is old, so check it)" : "");
+  const problems = team.filter((a) => a.status === "problem").length;
+  const subject = needs.length
+    ? `${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you`
+    : problems ? "an agent has a problem" : "nothing needs you today";
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `Dhyom <${process.env.RESEND_FROM_EMAIL ?? "hello@dhyom.in"}>`,
     to: OWNER_EMAIL,
-    subject: `Dhyom marketing: ${lines[0]}`,
+    subject: `Dhyom daily report: ${subject}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px">
-<ul style="padding-left:18px">${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+${needs.length ? `<h2 style="font-size:17px">Needs you</h2>${list(needs.map((a) => line(a, a.needsYou!)))}` : ""}
+${updates.length ? `<h2 style="font-size:17px">New today</h2>${list(updates.map(escapeHtml))}` : ""}
+<h2 style="font-size:17px">Your team</h2>${list(team.map((a) => line(a, a.summary + quiet(a))))}
 <p><a href="${BASE_URL}/admin/marketing-agent" style="background:#3D1428;color:#fff;padding:12px 20px;text-decoration:none;display:inline-block">Open your marketing page</a></p></div>`,
   });
   if (error) throw new Error(`Email failed: ${error.message}`);
@@ -101,6 +114,6 @@ export async function GET(req: NextRequest) {
     });
   });
 
-  if (news.length || problems.length) await step("Your update email", () => emailOwner([...news, ...problems]));
+  await step("Your daily report", async () => emailOwner([...news, ...problems], await teamReport()));
   return NextResponse.json({ mode, news, problems });
 }

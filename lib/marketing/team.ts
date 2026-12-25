@@ -1,0 +1,160 @@
+import { adminClient } from "@/lib/agent/catalogue";
+import { daysAgo, getMode, must } from "@/lib/marketing/store";
+import type { AgentLine, AgentStatus } from "@/lib/marketing/types";
+import { BASE_URL } from "@/lib/seo";
+import { reviewUrl } from "@/lib/traffic/guides";
+
+/** Agents that run outside this website and send their own report. `staleAfter` is in days. */
+export const REPORTING = {
+  reels: { name: "Reels", job: "Writes, makes and posts your Instagram reels", staleAfter: 3 },
+  comment_dm: { name: "Comment to DM", job: "Sends a product link to people who comment on a reel", staleAfter: 3 },
+  creators: { name: "Creators", job: "Finds small creators and follows up on their reels", staleAfter: 4 },
+  pinterest: { name: "Pinterest", job: "Turns your products and guides into pins", staleAfter: 8 },
+  whatsapp_offers: { name: "WhatsApp offers", job: "Sends an offer to buyers who said yes, after you approve", staleAfter: 3 },
+} as const;
+export type ReportingAgent = keyof typeof REPORTING;
+
+interface ReportRow {
+  agent: ReportingAgent;
+  status: AgentStatus;
+  summary: string;
+  needs_you: string | null;
+  link: string | null;
+  numbers: Record<string, number>;
+  updated_at: string;
+}
+
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+
+async function outreachLine(): Promise<AgentLine> {
+  const [mode, leads] = await Promise.all([
+    getMode(),
+    adminClient().from("outreach_leads").select("status,sent_at"),
+  ]);
+  const rows = must("Read outreach", leads) as { status: string; sent_at: string | null }[];
+  const having = (status: string) => rows.filter((r) => r.status === status).length;
+  const drafts = having("draft");
+  const replied = having("replied");
+  const needs = [
+    replied > 0 && `Answer ${many(replied, "person", "people")} who replied`,
+    drafts > 0 && `Approve or skip ${many(drafts, "email")}`,
+  ].filter(Boolean);
+  return {
+    key: "outreach",
+    name: "Outreach emails",
+    job: "Finds gift shops, companies and creators, and writes to them",
+    status: mode === "off" ? "off" : drafts > 0 && mode === "prepare" ? "waiting" : "working",
+    summary: `${many(rows.filter((r) => r.sent_at).length, "email")} sent so far. ${many(drafts, "draft")} ready.`,
+    needsYou: needs.join(". ") || null,
+    link: `${BASE_URL}/admin/marketing-agent#approve`,
+    updatedAt: null,
+    stale: false,
+  };
+}
+
+async function guidesLine(): Promise<AgentLine> {
+  const guides = must(
+    "Read guides",
+    await adminClient().from("journal_guides").select("id,title,status").order("created_at", { ascending: false })
+  ) as { id: string; title: string; status: string }[];
+  const published = guides.filter((g) => g.status === "published");
+  const draft = guides.find((g) => g.status === "draft");
+  return {
+    key: "guides",
+    name: "Search guides",
+    job: "Writes one guide a week so people find you on Google",
+    status: draft ? "waiting" : "working",
+    summary: published[0]
+      ? `${many(published.length, "guide")} on your website. Newest: ${published[0].title}`
+      : "No guide is on your website yet.",
+    needsYou: draft ? `Read and approve: ${draft.title}` : null,
+    link: draft ? reviewUrl(draft.id) : null,
+    updatedAt: null,
+    stale: false,
+  };
+}
+
+async function websiteLine(): Promise<AgentLine> {
+  const week = daysAgo(7);
+  const sb = adminClient();
+  const [events, orders] = await Promise.all([
+    sb.from("funnel_events").select("session_id,event_type").gte("created_at", week).order("created_at", { ascending: false }).limit(10_000),
+    sb.from("orders").select("id").neq("order_status", "cancelled").gte("created_at", week),
+  ]);
+  const rows = must("Read visits", events) as { session_id: string; event_type: string }[];
+  const visitors = (type: string) => new Set(rows.filter((r) => r.event_type === type).map((r) => r.session_id)).size;
+  return {
+    key: "website",
+    name: "Website and shop assistant",
+    job: "Answers shoppers and takes orders on dhyom.in",
+    status: "working",
+    summary: `Last 7 days: ${many(visitors("product_view"), "visitor")} looked at products, ${visitors("add_to_cart")} added to cart, ${many(must("Read orders", orders).length, "order")}. Only visitors who accept cookies are counted.`,
+    needsYou: null,
+    link: `${BASE_URL}/admin/orders`,
+    updatedAt: null,
+    stale: false,
+  };
+}
+
+async function customersLine(): Promise<AgentLine> {
+  const rows = must("Read choices", await adminClient().from("whatsapp_choices").select("choice")) as { choice: string }[];
+  const having = (choice: string) => rows.filter((r) => r.choice === choice).length;
+  return {
+    key: "customers",
+    name: "Customer list",
+    job: "Collects your buyers and who agreed to WhatsApp offers",
+    status: "working",
+    summary: `${many(having("yes"), "person", "people")} said yes to offers, ${having("no")} said no.`,
+    needsYou: null,
+    link: `${BASE_URL}/admin/customers`,
+    updatedAt: null,
+    stale: false,
+  };
+}
+
+function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLine {
+  const { name, job, staleAfter } = REPORTING[key];
+  if (!row) {
+    return { key, name, job, status: "waiting", summary: "No report yet.", needsYou: null, link: null, updatedAt: null, stale: false };
+  }
+  return {
+    key,
+    name,
+    job,
+    status: row.status,
+    summary: row.summary,
+    needsYou: row.needs_you,
+    link: row.link,
+    updatedAt: row.updated_at,
+    // An agent that is switched off has nothing new to say
+    stale: row.status !== "off" && new Date(row.updated_at) < new Date(daysAgo(staleAfter)),
+  };
+}
+
+/** One line per agent. Those on this website are read live, the others show their last report. */
+export async function teamReport(): Promise<AgentLine[]> {
+  const failed = (key: string, name: string) => (err: unknown): AgentLine => {
+    console.error(`[marketing-team] ${key}`, err);
+    return { key, name, job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
+  };
+  const [reports, outreach, guides, website, customers] = await Promise.all([
+    adminClient().from("agent_reports").select("*"),
+    outreachLine().catch(failed("outreach", "Outreach emails")),
+    guidesLine().catch(failed("guides", "Search guides")),
+    websiteLine().catch(failed("website", "Website and shop assistant")),
+    customersLine().catch(failed("customers", "Customer list")),
+  ]);
+  const rows = must("Read agent reports", reports) as ReportRow[];
+  const reported = (key: ReportingAgent) => reportedLine(key, rows.find((r) => r.agent === key));
+  return [
+    reported("reels"),
+    reported("comment_dm"),
+    reported("creators"),
+    reported("pinterest"),
+    guides,
+    outreach,
+    reported("whatsapp_offers"),
+    customers,
+    website,
+  ];
+}

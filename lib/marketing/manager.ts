@@ -4,6 +4,7 @@ import { z } from "zod";
 import { adminClient, loadCatalogue } from "@/lib/agent/catalogue";
 import type { CostMeter } from "@/lib/marketing/cost";
 import { daysAgo, latestPlan, leadsWith, must } from "@/lib/marketing/store";
+import { teamReport } from "@/lib/marketing/team";
 import type { Numbers, WeekPlan } from "@/lib/marketing/types";
 
 // Runs once a week and only reads a page of numbers, so the best model costs a few cents.
@@ -41,12 +42,13 @@ const Plan = z.object({
   }),
 });
 
-const SYSTEM = `You are the marketing manager for Dhyom (dhyom.in), a small, new Indian shop for incense, soy candles, Ganesha idols, Navagraha bracelets and gift hampers. The owner is a beginner with no marketing budget and about 30 minutes a day. Each Monday you read last week's numbers and choose the 3 tasks that matter most.
+const SYSTEM = `You are the marketing manager and head of all marketing agents for Dhyom (dhyom.in), a small, new Indian shop for incense, soy candles, Ganesha idols, Navagraha bracelets and gift hampers. The owner is a beginner with no marketing budget and about 30 minutes a day. Each Monday you read last week's numbers and choose the 3 tasks that matter most.
 
-What already runs, and what each part needs from the owner:
+What already runs, and what each part needs from the owner. The "team" list in the message is each agent's newest report, so trust it over this list when they differ. An agent marked stale has not reported lately, so do not assume it is working:
 - Search guides: written every Monday, needs approval. Pinterest pins follow by themselves.
 - Outreach emails: the agent finds creators, gifting partners and companies and writes to them. The owner approves each email and answers replies personally.
-- Instagram reels: made and posted by a separate system. People who comment get a product link once that is switched on.
+- Instagram reels: made and posted by the reels agent. People who comment get a product link once that is switched on.
+- Creators and WhatsApp offers: each has its own agent. The owner packs the creator boxes and approves each day's offers.
 - Email series for new subscribers: runs by itself.
 - Google product listings: free and always on.
 - AI search check: how many of 6 buyer questions bring up dhyom.in in one AI search tool. Results vary between runs, so only a change over several weeks means something.
@@ -61,7 +63,7 @@ Free channels worth the owner's time, best first. Dhyom is in Patna, Bihar:
 Rules:
 - Use only the numbers given. Counts this small move by chance, so do not read a trend into a few visits, and say so when it matters. Never invent a number or a cause.
 - Visitor numbers count only people who accepted cookies, and counting started on 24 December 2026. Zero visitors before that date means "not counted", never "nobody came" and never growth since then.
-- A reply from a real person always comes first.
+- A reply from a real person always comes first. Next comes anything an agent needs from the owner that is blocking it.
 - The 3 tasks together take at most 150 minutes for the week. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
 - WhatsApp posts and messages are sent by the owner by hand, only to people who have written to Dhyom or bought from it. Warm, short and personal, in simple English with natural Hindi words. Product facts come only from the product list. Give no prices, discounts, stock claims or delivery promises.
 - No paid ads, and no mass or automatic messages on Instagram.
@@ -151,8 +153,9 @@ export async function weeklyNumbers(): Promise<Numbers> {
 }
 
 export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numbers: Numbers }> {
-  const [numbers, last, drafts, replied, { products }] = await Promise.all([
+  const [numbers, team, last, drafts, replied, { products }] = await Promise.all([
     weeklyNumbers(),
+    teamReport(),
     latestPlan(),
     leadsWith(["draft"]),
     leadsWith(["replied"]),
@@ -182,6 +185,7 @@ export async function planWeek(meter: CostMeter): Promise<{ plan: WeekPlan; numb
         content: JSON.stringify({
           today: new Date().toLocaleDateString("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }),
           numbers,
+          team: team.map(({ name, status, summary, needsYou, stale }) => ({ name, status, summary, needs_owner: needsYou, stale })),
           products: products.filter((p) => p.inStock).map((p) => `${p.name} (${p.label}). ${p.details}`),
           last_week_plan: last?.result.plan ?? "This is the first week.",
           outreach_emails_waiting_for_approval: drafts.length,
