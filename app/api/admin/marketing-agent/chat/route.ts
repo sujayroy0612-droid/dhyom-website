@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { MAX_MESSAGE, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
+import { MAX_WITH_NOTES, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
 import { CHAT_PROMPT } from "@/lib/marketing/chat-prompt";
 import { buildManagerTools } from "@/lib/marketing/chat-tools";
 import { CostMeter } from "@/lib/marketing/cost";
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   const question = parsed.data?.messages.at(-1);
-  if (!parsed.success || question?.role !== "user" || question.content.length > MAX_MESSAGE) {
+  if (!parsed.success || question?.role !== "user" || question.content.length > MAX_WITH_NOTES) {
     return NextResponse.json({ error: "That message could not be read. Please try a shorter one." }, { status: 400 });
   }
 

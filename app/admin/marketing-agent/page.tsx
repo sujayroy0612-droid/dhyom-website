@@ -283,7 +283,7 @@ export default function MarketingAgentPage() {
       </header>
 
       <div className={tab === "chat" ? "relative min-h-0 flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-1" : "hidden"}>
-        <Chat visible={tab === "chat"} />
+        <Chat visible={tab === "chat"} onChanged={() => void load().catch(() => {})} />
       </div>
 
       <main ref={panelRef} className={tab === "chat" ? "hidden" : "relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-10"}>

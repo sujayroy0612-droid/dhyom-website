@@ -6,13 +6,14 @@ import { adminClient } from "@/lib/agent/catalogue";
 import { buildCustomers, cleanPhone } from "@/lib/customers/build";
 import { loadCustomerRows } from "@/lib/customers/load";
 import type { Customer } from "@/lib/customers/types";
+import { Change, proposeChange } from "@/lib/marketing/changes";
 import type { ManagerEvent } from "@/lib/marketing/chat-events";
 import { googleNumbers } from "@/lib/marketing/google";
 import { weeklyNumbers } from "@/lib/marketing/manager";
 import { getMode, latestPlan, must } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
 
-// Every tool only reads. Phone numbers and emails never go to the AI: show_contact sends them straight to the owner's screen.
+// No tool changes anything: propose_change only puts a card on the screen. Phone numbers and emails never go to the AI: show_contact sends them straight to the owner's screen.
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)), "Not a real date");
 const period = {
@@ -297,21 +298,23 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
         status("Checking your stock");
         const sb = adminClient();
         const [products, materials] = await Promise.all([
-          sb.from("products").select("name,variant_label,category,price,mrp,stock,low_stock_threshold,cost_price,packaging_cost,is_visible").order("name"),
-          orNote("raw materials", Promise.resolve(sb.from("raw_materials").select("name,unit,current_stock,low_stock_threshold").order("name")).then((r) => must("Read raw materials", r))),
+          sb.from("products").select("id,name,variant_label,category,price,mrp,stock,low_stock_threshold,cost_price,packaging_cost,is_visible").order("name"),
+          orNote("raw materials", Promise.resolve(sb.from("raw_materials").select("id,name,unit,current_stock,low_stock_threshold").order("name")).then((r) => must("Read raw materials", r))),
         ]);
         const rows = must("Read products", products) as {
-          name: string; variant_label: string | null; category: string; price: number; mrp: number | null; stock: number | null;
+          id: string; name: string; variant_label: string | null; category: string; price: number; mrp: number | null; stock: number | null;
           low_stock_threshold: number | null; cost_price: number | null; packaging_cost: number | null; is_visible: boolean;
         }[];
         return JSON.stringify({
           currency: "INR",
           products: rows.map((p) => ({
+            id: p.id,
             name: [p.name, p.variant_label].filter(Boolean).join(", "),
             category: p.category,
             price: Number(p.price),
             mrp: p.mrp ?? undefined,
-            cost: p.cost_price == null || Number(p.cost_price) === 0 ? "not entered" : Number(p.cost_price) + Number(p.packaging_cost ?? 0),
+            cost_price: Number(p.cost_price) || "not entered",
+            packaging_cost: p.packaging_cost ?? undefined,
             stock: p.stock,
             low: (p.stock ?? 0) <= (p.low_stock_threshold ?? 0) || undefined,
             hidden_from_website: !p.is_visible || undefined,
@@ -338,6 +341,21 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
             : { analytics: part(google.analytics), search: part(google.search) },
           note: "Only visitors who accept cookies are counted, and counting started on 24 December 2026. Earlier zeros mean not counted.",
         });
+      },
+    }),
+
+    betaZodTool({
+      name: "propose_change",
+      description:
+        "Prepare one change and show it to the owner as a card with a Confirm button. Nothing is saved until they tap it. " +
+        "It can change an order's status, a product's stock, price, MRP or costs, a raw material's stock, tick a weekly task, or add an offline sale (not Amazon, Flipkart or Meesho: those units go on the Inventory page). " +
+        "Use it only when the owner's own message asks for the change and gives the new value. Look up the product or order first. Call it once for each change.",
+      inputSchema: z.object({ change: Change }),
+      run: async ({ change }) => {
+        status("Preparing the change");
+        const card = await proposeChange(change);
+        send({ type: "change", card });
+        return `Card shown: ${card.title}. ${card.lines.map((l) => `${l.label}: ${l.from ? `${l.from} to ` : ""}${l.to}`).join("; ")}. NOT saved yet: the owner has to tap Confirm.`;
       },
     }),
   ];

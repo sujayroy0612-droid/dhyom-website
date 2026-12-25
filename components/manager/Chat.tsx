@@ -4,9 +4,13 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Emblem from "@/components/manager/Emblem";
 import { adminFetch } from "@/lib/admin/fetch";
-import { MAX_MESSAGE, type ContactCard, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
+import { MAX_MESSAGE, type ChangeCard, type ContactCard, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
 
-type Item = { kind: "user" | "assistant" | "problem"; text: string } | { kind: "contacts"; people: ContactCard[] };
+type Item =
+  | { kind: "user" | "assistant" | "problem"; text: string }
+  | { kind: "contacts"; people: ContactCard[] }
+  | { kind: "change"; card: ChangeCard; state: ChangeState; problem?: string; told?: boolean };
+type ChangeState = "waiting" | "saving" | "saved" | "cancelled";
 
 const STORAGE_KEY = "dhyom_manager_chat_v1";
 const KEEP = 60;
@@ -68,7 +72,38 @@ function Contact({ person }: { person: ContactCard }) {
   );
 }
 
-export default function Chat({ visible }: { visible: boolean }) {
+function Change({ item, act }: { item: Extract<Item, { kind: "change" }>; act: (confirm: boolean) => void }) {
+  const { card, state, problem } = item;
+  return (
+    <section aria-label={`Change: ${card.title}`} className="manager-panel px-4 py-4">
+      <p className="text-sm text-gold">{state === "saved" ? "Saved" : state === "cancelled" ? "Not changed" : "Check this change"}</p>
+      <h3 className="text-lg font-semibold text-white">{card.title}</h3>
+      <dl className="mt-2 space-y-1">
+        {card.lines.map((l, i) => (
+          <div key={i} className="flex flex-wrap justify-between gap-x-4">
+            <dt className="text-[rgba(232,234,242,0.7)]">{l.label}</dt>
+            <dd className="font-semibold text-white">
+              {l.from && <><span className="font-normal text-[rgba(232,234,242,0.7)]">{l.from}</span> <span aria-label="to">→</span> </>}{l.to}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {problem && <p role="alert" className="mt-2 text-[#F08A8A]">{problem}</p>}
+      {(state === "waiting" || state === "saving") && (
+        <div className="mt-3 flex gap-2.5">
+          <button type="button" disabled={state === "saving"} onClick={() => act(true)} className="manager-primary min-h-[46px] rounded-full px-6 font-semibold disabled:opacity-60">
+            {state === "saving" ? "Saving…" : "Confirm"}
+          </button>
+          <button type="button" disabled={state === "saving"} onClick={() => act(false)} className="min-h-[46px] rounded-full border border-[rgba(232,184,74,0.5)] px-6 font-semibold text-gold disabled:opacity-60">
+            Cancel
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function Chat({ visible, onChanged }: { visible: boolean; onChanged: () => void }) {
   const [items, setItems] = useState<Item[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null); // non-null while the manager is replying
@@ -78,7 +113,8 @@ export default function Chat({ visible }: { visible: boolean }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setItems(JSON.parse(saved));
+      // A card that was being saved when the app closed can be tried again: the server refuses to save it twice
+      if (saved) setItems((JSON.parse(saved) as Item[]).map((i) => (i.kind === "change" && i.state === "saving" ? { ...i, state: "waiting" } : i)));
     } catch {}
   }, []);
   useEffect(() => {
@@ -101,6 +137,7 @@ export default function Chat({ visible }: { visible: boolean }) {
   function handleEvent(event: ManagerEvent) {
     if (event.type === "status") setStatus(event.text);
     if (event.type === "contacts") setItems((prev) => [...prev, { kind: "contacts", people: event.people }]);
+    if (event.type === "change") setItems((prev) => [...prev, { kind: "change", card: event.card, state: "waiting" }]);
     if (event.type === "text") {
       setStatus("");
       setItems((prev) => {
@@ -111,13 +148,36 @@ export default function Chat({ visible }: { visible: boolean }) {
     }
   }
 
+  async function act(card: ChangeCard, confirm: boolean) {
+    const update = (state: ChangeState, problem?: string) =>
+      setItems((prev) => prev.map((i) => (i.kind === "change" && i.card.confirm.id === card.confirm.id ? { ...i, state, problem } : i)));
+    if (!confirm) return update("cancelled");
+    update("saving");
+    try {
+      const res = await adminFetch("/api/admin/marketing-agent/change", { method: "POST", body: JSON.stringify(card.confirm) });
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({ error: null }));
+        return update("cancelled", error ?? "It could not be saved. Please ask again.");
+      }
+      update("saved");
+      onChanged();
+    } catch {
+      update("waiting", "You seem to be offline. Please try again.");
+    }
+  }
+
   async function ask(question: string) {
     const text = question.trim();
     if (!text || status !== null) return;
     const messages: ManagerChatRequest["messages"] = items.flatMap((i) =>
       (i.kind === "user" || i.kind === "assistant") && i.text.trim() ? [{ role: i.kind, content: i.text.slice(0, 6000) }] : []
     );
-    setItems((prev) => [...prev, { kind: "user", text }]);
+    // Tells the manager, once, what happened to its cards since the last question
+    const notes = items.flatMap((i) =>
+      i.kind === "change" && !i.told && (i.state === "saved" || i.state === "cancelled") ? [`(${i.card.title}: ${i.state === "saved" ? "confirmed and saved" : "not saved"})`] : []
+    ).slice(-8);
+    const content = [...notes.map((n) => n.slice(0, 200)), text].join("\n");
+    setItems((prev) => [...prev.map((i) => (i.kind === "change" && (i.state === "saved" || i.state === "cancelled") ? { ...i, told: true } : i)), { kind: "user", text }]);
     setDraft("");
     setStatus("Thinking");
 
@@ -125,7 +185,7 @@ export default function Chat({ visible }: { visible: boolean }) {
       const res = await adminFetch("/api/admin/marketing-agent/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...messages, { role: "user", content: text }] } satisfies ManagerChatRequest),
+        body: JSON.stringify({ messages: [...messages, { role: "user", content }] } satisfies ManagerChatRequest),
       });
       if (!res.ok || !res.body) {
         const { error } = await res.json().catch(() => ({ error: null }));
@@ -172,7 +232,7 @@ export default function Chat({ visible }: { visible: boolean }) {
               <div className="sm:hidden"><Emblem size={148} /></div>
               <h2 className="mt-3 text-[1.45rem] sm:text-[1.7rem] font-semibold leading-tight text-white">Namaste. What should I check?</h2>
               <p className="mt-2 max-w-md text-[rgba(232,234,242,0.78)] [text-wrap:balance]">
-                I read your live orders, stock, customers and agents before I answer.
+                I read your live orders, stock, customers and agents before I answer. I can also change stock, prices and orders, after you confirm.
               </p>
               <div className="mt-5 grid w-full gap-2 text-left sm:grid-cols-2">
                 {STARTERS.map((s) => (
@@ -195,6 +255,7 @@ export default function Chat({ visible }: { visible: boolean }) {
 
           {items.map((item, i) => {
             if (item.kind === "contacts") return <ul key={i} className="space-y-2.5">{item.people.map((p, n) => <Contact key={n} person={p} />)}</ul>;
+            if (item.kind === "change") return <Change key={i} item={item} act={(confirm) => void act(item.card, confirm)} />;
             if (item.kind === "user") {
               return <p key={i} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] border border-[rgba(232,184,74,0.45)] bg-[rgba(232,184,74,0.14)] px-4 py-2.5 text-white">{item.text}</p>;
             }

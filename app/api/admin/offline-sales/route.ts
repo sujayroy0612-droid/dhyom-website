@@ -1,18 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createOfflineSale, deductStock } from "@/lib/admin/offline-sales";
 
 function adminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { persistSession: false } }
-  );
-}
-
-// Atomically decrement stock for a list of items via the Postgres RPC.
-async function deductStock(sb: ReturnType<typeof adminClient>, items: { product_id: string; quantity: number }[]) {
-  await Promise.all(
-    items.map(i => sb.rpc("decrement_product_stock", { p_product_id: i.product_id, p_quantity: i.quantity }))
   );
 }
 
@@ -123,34 +117,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "order and items are required" }, { status: 400 });
     }
 
-    const { data: orderRow, error: orderErr } = await sb
-      .from("offline_sales_orders")
-      .insert({ ...order, stock_deducted: true })
-      .select("id")
-      .single();
-
-    if (orderErr || !orderRow) {
-      return NextResponse.json({ error: orderErr?.message ?? "Failed to create order" }, { status: 500 });
+    try {
+      return NextResponse.json({ ok: true, id: await createOfflineSale(order, items) });
+    } catch (err) {
+      return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to create order" }, { status: 500 });
     }
-
-    const itemRows = items.map(i => ({
-      order_id:   orderRow.id,
-      product_id: i.product_id,
-      quantity:   i.quantity,
-      unit_price: Number(i.unit_price),
-      line_total: i.quantity * Number(i.unit_price),
-    }));
-
-    const { error: itemsErr } = await sb.from("offline_sales_items").insert(itemRows);
-    if (itemsErr) {
-      await sb.from("offline_sales_orders").delete().eq("id", orderRow.id);
-      return NextResponse.json({ error: itemsErr.message }, { status: 500 });
-    }
-
-    // Deduct finished-goods stock for each line item
-    await deductStock(sb, items.map(i => ({ product_id: i.product_id, quantity: i.quantity })));
-
-    return NextResponse.json({ ok: true, id: orderRow.id });
   }
 
   // ── update ──────────────────────────────────────────────────────────────────
