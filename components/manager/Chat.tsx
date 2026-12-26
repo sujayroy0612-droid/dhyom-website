@@ -26,7 +26,7 @@ const STARTERS = [
 ];
 
 const AGENT_STARTERS = ["What are you working on now?", "What do you need from me?", "What did I ask you, and is it done?"];
-const REEL_STARTERS = ["Give me 3 new reel ideas", "I want to change a reel", "I want to change a script", ...AGENT_STARTERS];
+const REEL_STARTERS = ["Give me 3 new reel ideas", "Plan my posts for next month", "I want to change a reel", "I want to change a script", ...AGENT_STARTERS];
 
 /** The chats stay on this device, so logging out clears them all. */
 export const forgetChats = () => {

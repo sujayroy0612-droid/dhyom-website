@@ -2,8 +2,9 @@ import { z } from "zod";
 import { createOfflineSale } from "@/lib/admin/offline-sales";
 import { adminClient } from "@/lib/agent/catalogue";
 import { latestPlan, must } from "@/lib/marketing/store";
+import { PostFields, calendarPosts, changePost } from "@/lib/marketing/calendar";
 import { pickupTime, sendRequest } from "@/lib/marketing/requests";
-import { AGENT_KEYS, AGENT_NAMES } from "@/lib/marketing/types";
+import { AGENT_KEYS, AGENT_NAMES, STATE_NAMES } from "@/lib/marketing/types";
 import type { ChangeCard } from "@/lib/marketing/chat-events";
 
 // Changes the owner can make from the manager's chat. The AI only prepares one. It is saved when the owner taps
@@ -57,6 +58,15 @@ export const Change = z.discriminatedUnion("type", [
       .max(20),
   }),
   z.object({
+    type: z.literal("calendar_add"),
+    posts: z.array(PostFields.omit({ link: true })).min(1).max(31).describe("New posts for the Instagram calendar. Use state idea unless the owner says otherwise"),
+  }),
+  z.object({
+    type: z.literal("calendar_change"),
+    post_id: z.guid().describe("The id from get_calendar"),
+    set: PostFields.partial().describe("Only the fields that change"),
+  }),
+  z.object({
     type: z.literal("agent_request"),
     agent: z.enum(AGENT_KEYS),
     request: z.string().trim().min(5).max(1500)
@@ -77,6 +87,8 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionD
 const words = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const show = (value: number | null, money: boolean) => (value === null ? "Not set" : money ? rupees(value) : value.toLocaleString("en-IN"));
 const num = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+const postDay = (date: string | null, time: string | null) =>
+  [date ? new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }) : "No day yet", time].filter(Boolean).join(" ");
 const moved = () => new Error("This changed since the card was made, so nothing was saved. Please ask again.");
 
 interface Prepared {
@@ -158,6 +170,39 @@ async function prepare(change: Change): Promise<Prepared> {
           task.done = change.done;
           must("Save the task", await sb.from("marketing_runs").update({ result: plan.result }).eq("id", plan.id));
         },
+      };
+    }
+
+    case "calendar_add":
+      return {
+        title: change.posts.length === 1 ? "New in your calendar" : `${change.posts.length} new posts in your calendar`,
+        lines: change.posts.map((p) => ({ label: `${postDay(p.post_date, p.post_time)}, ${words(p.kind)}`, to: p.title })),
+        before: null,
+        save: async (id) => {
+          const rows = change.posts.map((p, plan_index) => ({ ...p, plan_id: id, plan_index }));
+          must("Save the plan", await sb.from("content_calendar").upsert(rows, { onConflict: "plan_id,plan_index", ignoreDuplicates: true }));
+        },
+      };
+
+    case "calendar_change": {
+      const post = (await calendarPosts()).find((p) => p.id === change.post_id);
+      if (!post) throw new Error("No post has that id. Use one from get_calendar.");
+      const { set } = change;
+      const day = [postDay(post.post_date, post.post_time), postDay(set.post_date === undefined ? post.post_date : set.post_date, set.post_time === undefined ? post.post_time : set.post_time)];
+      const lines: ChangeCard["lines"] = [
+        ...(day[0] !== day[1] ? [{ label: "Day", from: day[0], to: day[1] }] : []),
+        ...(set.title && set.title !== post.title ? [{ label: "Title", from: post.title, to: set.title }] : []),
+        ...(set.kind && set.kind !== post.kind ? [{ label: "Type", from: words(post.kind), to: words(set.kind) }] : []),
+        ...(set.state && set.state !== post.state ? [{ label: "State", from: STATE_NAMES[post.state], to: STATE_NAMES[set.state] }] : []),
+        ...(set.details !== undefined && set.details !== post.details ? [{ label: "Script or notes", to: set.details || "Empty" }] : []),
+        ...(set.link !== undefined && set.link !== post.link ? [{ label: "Link", from: post.link ?? "None", to: set.link ?? "None" }] : []),
+      ];
+      if (lines.length === 0) throw new Error("The post is already like that.");
+      return {
+        title: post.title,
+        lines,
+        before: post.updated_at,
+        save: async () => { if (!(await changePost(post.id, post.updated_at, set))) throw moved(); },
       };
     }
 

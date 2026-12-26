@@ -1,17 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Calendar from "@/components/manager/Calendar";
 import Chat, { RequestAnswer } from "@/components/manager/Chat";
 import Emblem from "@/components/manager/Emblem";
 import More from "@/components/manager/More";
 import { adminFetch } from "@/lib/admin/fetch";
-import { AGENT_NAMES, DEPARTMENTS, SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode, type OwnerRequest, type PlannedPost, type Talker } from "@/lib/marketing/types";
+import { AGENT_NAMES, DEPARTMENTS, SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode, type OwnerRequest, type Talker } from "@/lib/marketing/types";
 
 const API = "/api/admin/marketing-agent";
 
 const TABS = [
   { key: "chat", label: "Chat", icon: "M4 5h16v11H10l-5 4v-4H4z" },
-  { key: "today", label: "Today", icon: "M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7M9 15l2 2 4-4" },
+  { key: "today", label: "Today", icon: "M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" },
+  { key: "calendar", label: "Calendar", icon: "M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7M8 14h2M14 14h2M8 17h2" },
   { key: "team", label: "Team", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.3M18 14.5c2.2.8 3.5 2.8 3.5 5.5" },
   { key: "more", label: "More", icon: "M4 6h16M4 12h16M4 18h16" },
 ] as const;
@@ -197,19 +199,6 @@ function Chevron({ className }: { className: string }) {
   );
 }
 
-function Calendar({ posts }: { posts: PlannedPost[] }) {
-  return (
-    <ul className="mt-2 space-y-1.5">
-      {posts.map((p, i) => (
-        <li key={i} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 leading-snug">
-          <span className="text-gold">{p.date ? day(p.date) : "No date"}</span>
-          <span className="text-white">{p.title}<span className={`block text-sm ${QUIET}`}>{p.state}</span></span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Agent({ agent: a }: { agent: AgentLine }) {
   return (
     <li className="border-t border-[rgba(232,184,74,0.15)]">
@@ -223,7 +212,6 @@ function Agent({ agent: a }: { agent: AgentLine }) {
         <div className="px-4 pb-4 text-base leading-snug">
           {a.job && <p className={QUIET}>{a.job}</p>}
           <p className="mt-1.5 break-words">{a.summary}</p>
-          {a.posts && a.posts.length > 0 && <Calendar posts={a.posts} />}
           {a.needsYou && <p className="mt-1.5 text-gold">{a.needsYou}</p>}
           {a.updatedAt && (
             <p className={`mt-1.5 text-sm ${a.stale ? "text-gold" : QUIET}`}>
@@ -420,7 +408,7 @@ export default function MarketingAgentPage() {
   const current = MODES.find((m) => m.mode === data?.mode);
 
   return (
-    <div className={`manager flex h-[100dvh] flex-col pt-[env(safe-area-inset-top)] text-[1.05rem] leading-relaxed text-[rgba(232,234,242,0.92)] lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] ${tab === "team" ? "" : "xl:grid-cols-[270px_minmax(0,1fr)_320px]"}`}>
+    <div className={`manager flex h-[100dvh] flex-col pt-[env(safe-area-inset-top)] text-[1.05rem] leading-relaxed text-[rgba(232,234,242,0.92)] lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] ${tab === "team" || tab === "calendar" ? "" : "xl:grid-cols-[270px_minmax(0,1fr)_320px]"}`}>
       <div aria-hidden="true" className="manager-grid pointer-events-none fixed inset-0" />
 
       <header className="relative flex items-center gap-3 border-b border-[rgba(232,184,74,0.18)] px-4 py-2.5 lg:border-b-0 lg:border-r lg:py-5">
@@ -444,12 +432,13 @@ export default function MarketingAgentPage() {
       </div>
 
       <main ref={panelRef} className={tab === "chat" ? "hidden" : "relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-10"}>
-        <div className={`mx-auto ${tab === "team" ? "max-w-4xl" : "max-w-2xl"}`}>
+        <div className={`mx-auto ${tab === "calendar" ? "max-w-6xl" : tab === "team" ? "max-w-4xl" : "max-w-2xl"}`}>
           {error && (
             <p role="alert" className="sticky top-0 z-10 mb-6 rounded-md border border-[#c86464] bg-[#3a1418] px-4 py-3 text-base">{error}</p>
           )}
           {tab === "more" && <More />}
-          {tab !== "more" && !data && !error && <p className={QUIET}>Loading…</p>}
+          {tab === "calendar" && <Calendar onChanged={() => void load().catch(() => {})} />}
+          {tab !== "more" && tab !== "calendar" && !data && !error && <p className={QUIET}>Loading…</p>}
 
           {tab === "today" && data && (
             <>
@@ -607,7 +596,7 @@ export default function MarketingAgentPage() {
       </main>
 
       <nav aria-label="App" className="relative border-t border-[rgba(232,184,74,0.18)] bg-night pb-[env(safe-area-inset-bottom)] lg:col-start-1 lg:row-start-2 lg:border-r lg:border-t-0 lg:bg-transparent lg:px-3">
-        <ul className="grid grid-cols-4 lg:grid-cols-1 lg:gap-1.5">
+        <ul className="grid grid-cols-5 lg:grid-cols-1 lg:gap-1.5">
           {TABS.map(({ key, label, icon }) => (
             <li key={key}>
               <a
@@ -634,7 +623,7 @@ export default function MarketingAgentPage() {
         </ul>
       </nav>
 
-      {data && tab !== "team" && <LiveTeam team={data.team} />}
+      {data && tab !== "team" && tab !== "calendar" && <LiveTeam team={data.team} />}
     </div>
   );
 }

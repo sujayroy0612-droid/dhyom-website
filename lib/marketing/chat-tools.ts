@@ -7,6 +7,7 @@ import { buildCustomers, cleanPhone } from "@/lib/customers/build";
 import { loadCustomerRows } from "@/lib/customers/load";
 import type { Customer } from "@/lib/customers/types";
 import { Change, proposeChange } from "@/lib/marketing/changes";
+import { calendarPosts } from "@/lib/marketing/calendar";
 import type { ManagerEvent } from "@/lib/marketing/chat-events";
 import { googleNumbers } from "@/lib/marketing/google";
 import { weeklyNumbers } from "@/lib/marketing/manager";
@@ -123,7 +124,6 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
             job: a.job,
             status: a.status,
             report: a.summary,
-            planned_posts: a.posts,
             needs_owner: a.needsYou,
             reported_on: a.updatedAt ? indianDay(a.updatedAt) : "live",
             overdue: a.stale || undefined,
@@ -150,6 +150,17 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
           answer: r.reply ?? undefined,
           link: r.link ?? undefined,
         })));
+      },
+    }),
+
+    betaZodTool({
+      name: "get_calendar",
+      description: "The Instagram calendar between two dates: every reel, post and story with its day, time, state and script or notes, plus all ideas without a day.",
+      inputSchema: z.object(period),
+      run: async ({ from, to }) => {
+        status("Opening your calendar");
+        const posts = await calendarPosts(from, to);
+        return JSON.stringify(posts.map((p) => ({ ...p, updated_at: undefined, details: p.details.slice(0, 600) })));
       },
     }),
 
@@ -371,7 +382,7 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
       description:
         "Prepare one change and show it to the owner as a card with a Confirm button. Nothing is saved until they tap it. " +
         "It can change an order's status, a product's stock, price, MRP or costs, a raw material's stock, tick a weekly task, add an offline sale (not Amazon, Flipkart or Meesho: those units go on the Inventory page), " +
-        "or send a request to an agent, such as a change to a reel or its script. Ideas and drafts are not requests: write those in the chat. " +
+        "add or change posts in the Instagram calendar, or send a request to an agent, such as a change to a reel or its script. Ideas and drafts are not requests: write those in the chat. " +
         "Use it only when the owner's own message asks for the change and says what it should be. Look up the product or order first. Call it once for each change.",
       inputSchema: z.object({ change: Change }),
       run: async ({ change }) => {

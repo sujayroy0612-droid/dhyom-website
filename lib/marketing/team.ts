@@ -1,14 +1,14 @@
 import { adminClient } from "@/lib/agent/catalogue";
+import { calendarPosts } from "@/lib/marketing/calendar";
 import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
-import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus, type PlannedPost } from "@/lib/marketing/types";
+import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { reviewUrl } from "@/lib/traffic/guides";
 
 /** Agents that run outside this website and send their own report. `staleAfter` is in days. */
 export const REPORTING = {
   reels: { name: AGENT_NAMES.reels, job: "Writes, makes and posts your Instagram reels", staleAfter: 3 },
-  calendar: { name: AGENT_NAMES.calendar, job: "Plans which reel or post goes out on which day", staleAfter: 8 },
   instagram: { name: AGENT_NAMES.instagram, job: "Checks how your reels and profile are doing", staleAfter: 8 },
   comment_dm: { name: AGENT_NAMES.comment_dm, job: "Sends a product link to people who comment on a reel", staleAfter: 3 },
   creators: { name: AGENT_NAMES.creators, job: "Finds small creators and follows up on their reels", staleAfter: 4 },
@@ -24,7 +24,6 @@ interface ReportRow {
   needs_you: string | null;
   link: string | null;
   numbers: Record<string, number>;
-  posts: PlannedPost[] | null;
   updated_at: string;
 }
 
@@ -53,6 +52,33 @@ async function outreachLine(): Promise<AgentLine> {
     summary: `${many(rows.filter((r) => r.sent_at).length, "email")} sent so far. ${on ? `${many(drafts, "draft")} ready.` : "Switched off, so no new emails are written."}`,
     needsYou: needs.join(". ") || null,
     link: `${BASE_URL}/admin/marketing-agent#approve`,
+    updatedAt: null,
+    stale: false,
+  };
+}
+
+async function calendarLine(): Promise<AgentLine> {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const open = (await calendarPosts()).filter((p) => p.state !== "posted" && p.state !== "on_hold");
+  const planned = open.filter((p) => p.post_date && p.post_date >= today);
+  const missed = open.filter((p) => p.post_date && p.post_date < today).length;
+  const undated = open.filter((p) => !p.post_date).length;
+  const next = planned[0];
+  const summary = [
+    next
+      ? `Next: ${next.title}, on ${new Date(next.post_date!).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}. ${many(planned.length, "post")} planned.`
+      : "Nothing is planned from today on.",
+    undated > 0 && `${many(undated, "idea")} without a day.`,
+    missed > 0 && `${many(missed, "post")} from past days not marked as posted.`,
+  ].filter(Boolean).join(" ");
+  return {
+    key: "calendar",
+    name: AGENT_NAMES.calendar,
+    job: "Shows which reel, post or story goes out on which day",
+    status: next ? "working" : "waiting",
+    summary,
+    needsYou: null,
+    link: `${BASE_URL}/admin/marketing-agent#calendar`,
     updatedAt: null,
     stale: false,
   };
@@ -162,7 +188,6 @@ function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLin
     updatedAt: row.updated_at,
     // An agent that is switched off has nothing new to say
     stale: row.status !== "off" && new Date(row.updated_at) < new Date(daysAgo(staleAfter)),
-    posts: row.posts ?? undefined,
   };
 }
 
@@ -172,8 +197,9 @@ export async function teamReport(google: Promise<GoogleNumbers | null> = googleN
     console.error(`[marketing-team] ${key}`, err);
     return { key, name: AGENT_NAMES[key], job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
   };
-  const [reports, outreach, guides, website, customers, googleReport] = await Promise.all([
+  const [reports, calendar, outreach, guides, website, customers, googleReport] = await Promise.all([
     adminClient().from("agent_reports").select("*"),
+    calendarLine().catch(failed("calendar")),
     outreachLine().catch(failed("outreach")),
     guidesLine().catch(failed("guides")),
     websiteLine().catch(failed("website")),
@@ -184,7 +210,7 @@ export async function teamReport(google: Promise<GoogleNumbers | null> = googleN
   const reported = (key: ReportingAgent) => reportedLine(key, rows.find((r) => r.agent === key));
   return [
     reported("reels"),
-    reported("calendar"),
+    calendar,
     reported("instagram"),
     reported("comment_dm"),
     reported("creators"),

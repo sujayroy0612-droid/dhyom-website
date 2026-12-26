@@ -90,12 +90,32 @@ export interface Talker {
   job: string;
 }
 
-/** One dated line of the content calendar. */
-export interface PlannedPost {
+export const POST_KINDS = ["reel", "post", "story"] as const;
+export const POST_STATES = ["idea", "making", "approval", "scheduled", "posted", "on_hold"] as const;
+
+export const STATE_NAMES: Record<(typeof POST_STATES)[number], string> = {
+  idea: "Idea",
+  making: "Being made",
+  approval: "Waiting for approval",
+  scheduled: "Scheduled",
+  posted: "Posted",
+  on_hold: "On hold",
+};
+
+/** One reel, post or story in the Instagram calendar. */
+export interface CalendarPost {
+  id: string;
   /** YYYY-MM-DD, or null while no day is fixed. */
-  date: string | null;
+  post_date: string | null;
+  /** HH:MM in Indian time. */
+  post_time: string | null;
+  kind: (typeof POST_KINDS)[number];
   title: string;
-  state: string;
+  /** Hook, script, caption or notes. */
+  details: string;
+  state: (typeof POST_STATES)[number];
+  link: string | null;
+  updated_at: string;
 }
 
 /** Something the owner asked an agent to do, and its answer. */
@@ -123,8 +143,6 @@ export interface AgentLine {
   /** Null when the line is read live. */
   updatedAt: string | null;
   stale: boolean;
-  /** The content calendar only. */
-  posts?: PlannedPost[];
 }
 
 export interface DashboardData {
