@@ -20,7 +20,3 @@ CREATE TABLE IF NOT EXISTS content_calendar (
 
 ALTER TABLE content_calendar ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS content_calendar_date ON content_calendar (post_date);
-
--- The calendar line is now read from this table
-DELETE FROM agent_reports WHERE agent = 'calendar';
-ALTER TABLE agent_reports DROP COLUMN IF EXISTS posts;
