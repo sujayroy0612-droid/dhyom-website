@@ -3,7 +3,7 @@ import { JWT } from "google-auth-library";
 // Read-only numbers from Google Analytics and Google Search for dhyom.in.
 // GOOGLE_REPORTS_KEY holds the JSON key of a service account that may view both.
 const ANALYTICS_PROPERTY = "490463195";
-const SEARCH_SITE = "sc-domain:dhyom.in";
+const SEARCH_SITE = "https://www.dhyom.in/";
 const SCOPES = [
   "https://www.googleapis.com/auth/analytics.readonly",
   "https://www.googleapis.com/auth/webmasters.readonly",
