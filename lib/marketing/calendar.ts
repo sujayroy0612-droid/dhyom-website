@@ -37,3 +37,24 @@ export async function changePost(id: string, updatedAt: string, fields: Partial<
   );
   return rows.length > 0;
 }
+
+const DAY = 86_400_000;
+
+/**
+ * Marks posts as posted and points them at Instagram, because a reel's file leaves Google Drive once it is live.
+ * Returns the names that no recent calendar post has.
+ */
+export async function markPosted(live: { name: string; link: string }[]): Promise<string[]> {
+  const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
+  // Names repeat every year, so only look at posts from around now
+  const posts = (await calendarPosts(day(-60), day(14))).filter((p) => p.post_date);
+  const missing: string[] = [];
+  for (const { name, link } of live) {
+    const post = posts.find((p) => (p.name ? p.name === name : new RegExp(`\\b${name}\\b`).test(p.title)));
+    if (!post) missing.push(name);
+    else if (post.link !== link || post.state !== "posted") {
+      must("Mark the post as posted", await adminClient().from("content_calendar").update({ link, state: "posted", updated_at: new Date().toISOString() }).eq("id", post.id));
+    }
+  }
+  return missing;
+}
