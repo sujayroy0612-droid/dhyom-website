@@ -199,7 +199,7 @@ async function prepare(change: Change): Promise<Prepared> {
       ];
       if (lines.length === 0) throw new Error("The post is already like that.");
       return {
-        title: post.title,
+        title: post.name ? `${post.name}: ${post.title}` : post.title,
         lines,
         before: post.updated_at,
         save: async () => { if (!(await changePost(post.id, post.updated_at, set))) throw moved(); },

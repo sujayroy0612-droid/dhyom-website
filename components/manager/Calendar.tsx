@@ -43,8 +43,8 @@ const daysOf = (month: string): (string | null)[] => {
   });
 };
 
-type Fields = Omit<CalendarPost, "id" | "updated_at">;
-type Open = { id: string; updated_at: string | null; post: Fields };
+type Fields = Omit<CalendarPost, "id" | "name" | "updated_at">;
+type Open = { id: string; name: string | null; updated_at: string | null; post: Fields };
 type Act = (body: Record<string, unknown>) => Promise<string | null>;
 
 function PostForm({ open, act, close }: { open: Open; act: Act; close: () => void }) {
@@ -77,7 +77,7 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
           void run(open.updated_at ? { action: "change", id: open.id, updated_at: open.updated_at, post } : { action: "add", id: open.id, post });
         }}
       >
-        <h2 id="post-form-title" className="text-xl font-semibold text-gold">{open.updated_at ? "Edit this post" : "Add to your calendar"}</h2>
+        <h2 id="post-form-title" className="text-xl font-semibold text-gold">{open.updated_at ? `Edit ${open.name ?? "this post"}` : "Add to your calendar"}</h2>
         <label className="mt-3 block text-sm">
           Title
           <input required maxLength={140} value={post.title} onChange={(e) => set({ title: e.target.value })} className={FIELD} />
@@ -144,6 +144,10 @@ function KindIcon({ kind, className = "h-4 w-4" }: { kind: CalendarPost["kind"];
   );
 }
 
+function Name({ of: { name } }: { of: CalendarPost }) {
+  return name && <strong className="mr-1.5 text-gold">{name}</strong>;
+}
+
 function PostCard({ post, day = true, onOpen, onMove }: { post: CalendarPost; day?: boolean; onOpen: () => void; onMove?: () => void }) {
   const color = COLORS[post.state];
   const when = [day && post.post_date && show(post.post_date, { weekday: "short", day: "numeric", month: "short" }), post.post_time && clock(post.post_time)].filter(Boolean).join(", ");
@@ -157,7 +161,7 @@ function PostCard({ post, day = true, onOpen, onMove }: { post: CalendarPost; da
       <button type="button" onClick={onOpen} className="flex min-h-[60px] min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5 text-left leading-snug">
         <span className="mt-0.5" style={{ color }}><KindIcon kind={post.kind} className="h-5 w-5" /></span>
         <span className="min-w-0">
-          <span className="block break-words text-base text-white">{post.title}</span>
+          <span className="block break-words text-base text-white"><Name of={post} />{post.title}</span>
           <span className={`text-sm ${QUIET}`}><span style={{ color }}>{STATE_NAMES[post.state]}</span>{when && ` · ${when}`}</span>
         </span>
       </button>
@@ -209,16 +213,16 @@ export default function Calendar({ onChanged }: { onChanged: () => void }) {
 
   const goTo = (m: string) => setDay(now.startsWith(m) ? now : `${m}-01`);
   const add = (post_date: string | null) =>
-    setOpen({ id: crypto.randomUUID(), updated_at: null, post: { post_date, post_time: null, kind: "reel", title: "", details: "", state: "idea", link: null } });
-  const edit = ({ id, updated_at, ...post }: CalendarPost) => setOpen({ id, updated_at, post });
+    setOpen({ id: crypto.randomUUID(), name: null, updated_at: null, post: { post_date, post_time: null, kind: "reel", title: "", details: "", state: "idea", link: null } });
+  const edit = ({ id, name, updated_at, ...post }: CalendarPost) => setOpen({ id, name, updated_at, post });
 
   async function place(target: CalendarPost | undefined, post_date: string) {
     setMoving(null);
     setOver(null);
     setDay(post_date);
     if (!target || target.post_date === post_date) return;
-    const { id, updated_at, ...post } = target;
-    setError((await act({ action: "change", id, updated_at, post: { ...post, post_date } })) ?? "");
+    const { id, updated_at } = target;
+    setError((await act({ action: "change", id, updated_at, post: { ...target, post_date } })) ?? "");
   }
 
   // What is already on Instagram stays on its day
@@ -312,7 +316,7 @@ export default function Calendar({ onChanged }: { onChanged: () => void }) {
                                 style={{ "--state": COLORS[p.state] } as React.CSSProperties}
                               >
                                 <span className="flex items-center gap-1" style={{ color: COLORS[p.state] }}><KindIcon kind={p.kind} className="h-3.5 w-3.5" />{p.post_time && clock(p.post_time)}</span>
-                                <span className="line-clamp-2">{p.title}</span>
+                                <span className="line-clamp-2"><Name of={p} />{p.title}</span>
                               </button>
                             ))}
                           </div>

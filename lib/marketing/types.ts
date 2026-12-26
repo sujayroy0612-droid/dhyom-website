@@ -105,6 +105,8 @@ export const STATE_NAMES: Record<(typeof POST_STATES)[number], string> = {
 /** One reel, post or story in the Instagram calendar. */
 export interface CalendarPost {
   id: string;
+  /** Such as J1 for the first post of January. Null before 2027 and while no day is fixed. */
+  name: string | null;
   /** YYYY-MM-DD, or null while no day is fixed. */
   post_date: string | null;
   /** HH:MM in Indian time. */
