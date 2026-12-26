@@ -49,6 +49,9 @@ const linkName = ({ kind, link }: Pick<CalendarPost, "kind" | "link">) =>
 /** The script page named in the notes, if there is one. */
 const scriptLink = (details: string) => details.match(/https:\/\/claude\.ai\/artifact\/\w+/)?.[0];
 
+/** The finished slides named in the notes, in order. */
+const slideLinks = (details: string) => details.match(/https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view/g) ?? [];
+
 type Fields = Omit<CalendarPost, "id" | "name" | "updated_at">;
 type Open = { id: string; name: string | null; updated_at: string | null; post: Fields };
 type Act = (body: Record<string, unknown>) => Promise<string | null>;
@@ -61,6 +64,7 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   const script = scriptLink(post.details);
+  const slides = slideLinks(post.details);
   const set = (change: Partial<Fields>) => setPost((p) => ({ ...p, ...change }));
 
   async function run(body: Record<string, unknown>) {
@@ -90,6 +94,12 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
             <KindIcon kind={open.post.kind} className="h-5 w-5" />{linkName(open.post)}
           </a>
         ) : open.updated_at && <p className={`mt-2 text-base ${QUIET}`}>{open.post.kind === "post" ? "The pictures are not ready yet." : "The video is not ready yet."}</p>}
+        {slides.length > 1 && (
+          <div role="group" aria-label="Open one slide" className="mt-3 flex flex-wrap items-center gap-2">
+            <span className={`text-base ${QUIET}`}>Slides</span>
+            {slides.map((href, i) => <a key={href} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Slide ${i + 1}`} className={ROUND}>{i + 1}</a>)}
+          </div>
+        )}
         <label className="mt-3 block text-sm">
           Title
           <input required maxLength={140} value={post.title} onChange={(e) => set({ title: e.target.value })} className={FIELD} />
