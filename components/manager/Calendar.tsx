@@ -23,16 +23,24 @@ const OUTLINE = "min-h-[44px] rounded-full border border-[rgba(232,184,74,0.5)] 
 // Days are plain YYYY-MM-DD text and are only ever read as UTC, so no time zone can move them.
 const show = (day: string, options: Intl.DateTimeFormatOptions) => new Date(day).toLocaleDateString("en-IN", { ...options, timeZone: "UTC" });
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+/** 20:00 as 8 PM */
+const clock = (time: string) => {
+  const [h, m] = time.split(":");
+  return `${Number(h) % 12 || 12}${m === "00" ? "" : `:${m}`} ${Number(h) < 12 ? "AM" : "PM"}`;
+};
 const addMonths = (month: string, n: number) => {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 };
-/** The days of a month, with empty places before the 1st so that weeks start on Monday. */
+/** The days of a month in full weeks from Monday, with null for the places outside the month. */
 const daysOf = (month: string): (string | null)[] => {
   const [y, m] = month.split("-").map(Number);
   const before = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return [...Array<null>(before).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  return Array.from({ length: Math.ceil((before + count) / 7) * 7 }, (_, i) => {
+    const day = i - before + 1;
+    return day < 1 || day > count ? null : `${month}-${String(day).padStart(2, "0")}`;
+  });
 };
 
 type Fields = Omit<CalendarPost, "id" | "updated_at">;
@@ -125,27 +133,56 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
   );
 }
 
-function PostRow({ post, onOpen }: { post: CalendarPost; onOpen: () => void }) {
+/** The mark of a reel, a post or a story. */
+function KindIcon({ kind, className = "h-4 w-4" }: { kind: CalendarPost["kind"]; className?: string }) {
   return (
-    <li>
-      <button type="button" onClick={onOpen} className="flex min-h-[56px] w-full items-center gap-3 border-t border-[rgba(232,184,74,0.15)] px-1 py-2 text-left leading-tight hover:bg-[rgba(232,184,74,0.06)]">
-        <span className="w-14 shrink-0 text-base text-gold">{post.post_date ? show(post.post_date, { day: "numeric", month: "short" }) : "No day"}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block break-words text-white">{post.title}</span>
-          <span className="text-sm" style={{ color: COLORS[post.state] }}>{STATE_NAMES[post.state]}</span>
-          <span className={`text-sm ${QUIET}`}> · {KIND_NAMES[post.kind]}{post.post_time && ` · ${post.post_time}`}</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      {kind === "reel" && <><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" /><path d="M10 8.7v6.6l5.4-3.3z" fill="currentColor" /></>}
+      {kind === "post" && <><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" /><path d="M4 16.5l4.6-4.6 4 4 2.6-2.6 4.8 4.8" /></>}
+      {kind === "story" && <><circle cx="12" cy="12" r="8.5" strokeDasharray="4.6 2.6" /><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none" /></>}
+    </svg>
+  );
+}
+
+function PostCard({ post, day = true, onOpen, onMove }: { post: CalendarPost; day?: boolean; onOpen: () => void; onMove?: () => void }) {
+  const color = COLORS[post.state];
+  const when = [day && post.post_date && show(post.post_date, { weekday: "short", day: "numeric", month: "short" }), post.post_time && clock(post.post_time)].filter(Boolean).join(", ");
+  return (
+    <li
+      draggable={!!onMove}
+      onDragStart={(e) => { e.dataTransfer.setData("text/plain", post.id); e.dataTransfer.effectAllowed = "move"; }}
+      className={`manager-post flex items-stretch ${onMove ? "lg:cursor-grab" : ""}`}
+      style={{ "--state": color } as React.CSSProperties}
+    >
+      <button type="button" onClick={onOpen} className="flex min-h-[60px] min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5 text-left leading-snug">
+        <span className="mt-0.5" style={{ color }}><KindIcon kind={post.kind} className="h-5 w-5" /></span>
+        <span className="min-w-0">
+          <span className="block break-words text-base text-white">{post.title}</span>
+          <span className={`text-sm ${QUIET}`}><span style={{ color }}>{STATE_NAMES[post.state]}</span>{when && ` · ${when}`}</span>
         </span>
       </button>
+      {onMove && (
+        <button type="button" onClick={onMove} aria-label={`${post.post_date ? "Move" : "Pick a day for"} ${post.title}`} className="min-w-[64px] shrink-0 px-3 text-sm font-semibold text-cyan-200 hover:bg-[rgba(99,230,226,0.1)]">
+          {post.post_date ? "Move" : "Pick day"}
+        </button>
+      )}
     </li>
   );
 }
 
 export default function Calendar({ onChanged }: { onChanged: () => void }) {
+  const now = today();
   const [posts, setPosts] = useState<CalendarPost[] | null>(null);
   const [error, setError] = useState("");
-  const [month, setMonth] = useState(() => today().slice(0, 7));
+  const [day, setDay] = useState(now);
+  const [view, setView] = useState<"month" | "list">("month");
+  const [only, setOnly] = useState<CalendarPost["state"] | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
-  const now = today();
+  /** The post that is waiting for the owner to tap its new day. */
+  const [moving, setMoving] = useState<CalendarPost | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const month = day.slice(0, 7);
 
   const load = useCallback(async () => {
     const res = await adminFetch(API);
@@ -170,86 +207,176 @@ export default function Calendar({ onChanged }: { onChanged: () => void }) {
     }
   };
 
+  const goTo = (m: string) => setDay(now.startsWith(m) ? now : `${m}-01`);
   const add = (post_date: string | null) =>
     setOpen({ id: crypto.randomUUID(), updated_at: null, post: { post_date, post_time: null, kind: "reel", title: "", details: "", state: "idea", link: null } });
   const edit = ({ id, updated_at, ...post }: CalendarPost) => setOpen({ id, updated_at, post });
 
+  async function place(target: CalendarPost | undefined, post_date: string) {
+    setMoving(null);
+    setOver(null);
+    setDay(post_date);
+    if (!target || target.post_date === post_date) return;
+    const { id, updated_at, ...post } = target;
+    setError((await act({ action: "change", id, updated_at, post: { ...post, post_date } })) ?? "");
+  }
+
+  // What is already on Instagram stays on its day
+  const mover = (post: CalendarPost) =>
+    post.state === "posted" ? undefined : () => { setMoving(post); setView("month"); setTimeout(() => grid.current?.scrollIntoView({ block: "start", behavior: "smooth" })); };
+  const card = (post: CalendarPost, withDay?: boolean) =>
+    <PostCard key={post.id} post={post} day={withDay} onOpen={() => edit(post)} onMove={mover(post)} />;
+
   const inMonth = posts?.filter((p) => p.post_date?.startsWith(month)) ?? [];
-  const undated = posts?.filter((p) => !p.post_date) ?? [];
+  const shown = only ? inMonth.filter((p) => p.state === only) : inMonth;
+  const undated = (posts?.filter((p) => !p.post_date) ?? []).sort((a, b) => POST_STATES.indexOf(a.state) - POST_STATES.indexOf(b.state));
+  const onDay = inMonth.filter((p) => p.post_date === day);
+  const next = posts?.find((p) => p.post_date && p.post_date >= now && p.state !== "posted" && p.state !== "on_hold");
+  const daysLeft = next?.post_date ? Math.round((Date.parse(next.post_date) - Date.parse(now)) / 86_400_000) : 0;
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
         <h2 className="mr-auto w-full text-2xl font-semibold text-gold sm:w-auto">Instagram calendar</h2>
-        <button type="button" aria-label="Month before" onClick={() => setMonth(addMonths(month, -1))} className={ROUND}>‹</button>
-        <p aria-live="polite" className="min-w-[8.5rem] text-center text-lg font-semibold text-white">{show(`${month}-01`, { month: "long", year: "numeric" })}</p>
-        <button type="button" aria-label="Month after" onClick={() => setMonth(addMonths(month, 1))} className={ROUND}>›</button>
-        <button type="button" onClick={() => add(null)} className="manager-primary ml-auto min-h-[44px] rounded-full px-5 text-base font-semibold sm:ml-2">Add</button>
+        <div role="group" aria-label="View" className="flex rounded-full border border-[rgba(232,184,74,0.35)] p-1">
+          {(["month", "list"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-[36px] rounded-full px-4 text-base ${view === v ? "bg-[rgba(232,184,74,0.18)] font-semibold text-gold" : QUIET}`}>
+              {v === "month" ? "Month" : "List"}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => add(view === "month" ? day : null)} className="manager-primary ml-auto min-h-[44px] rounded-full px-6 text-base font-semibold sm:ml-0">Add</button>
       </div>
       {error && <p role="alert" className="mb-4 rounded-md border border-[#c86464] bg-[#3a1418] px-4 py-3">{error}</p>}
       {!posts && !error && <p className={QUIET}>Loading…</p>}
 
       {posts && (
-        <>
-          <div className="manager-panel overflow-hidden">
-            <div aria-hidden="true" className={`grid grid-cols-7 border-b border-[rgba(232,184,74,0.2)] text-center text-sm ${QUIET}`}>
-              {WEEKDAYS.map((d) => <span key={d} className="py-2">{d}</span>)}
-            </div>
-            <ul className="grid grid-cols-7 gap-px bg-[rgba(232,184,74,0.12)]">
-              {daysOf(month).map((d, i) => {
-                if (!d) return <li key={i} className="bg-night" />;
-                const here = inMonth.filter((p) => p.post_date === d);
-                return (
-                  <li key={d} className={`relative min-h-[58px] p-1 lg:min-h-[108px] ${d === now ? "bg-[#1f1a10]" : "bg-[#0b0b13]"}`}>
-                    <button
-                      type="button"
-                      aria-label={`Add on ${show(d, { day: "numeric", month: "long" })}${here.length ? `, ${here.length} already there` : ""}`}
-                      onClick={() => add(d)}
-                      className="absolute inset-0 hover:bg-[rgba(232,184,74,0.07)]"
-                    />
-                    <span className={`pointer-events-none relative block px-1 text-sm ${d === now ? "font-bold text-gold" : QUIET}`}>{Number(d.slice(8))}</span>
-                    <span className="pointer-events-none relative mt-1 flex flex-wrap gap-1 px-1 lg:hidden">
-                      {here.map((p) => <span key={p.id} className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[p.state] }} />)}
-                    </span>
-                    <div className="pointer-events-none relative mt-1 hidden space-y-1 lg:block">
-                      {here.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => edit(p)}
-                          title={`${p.title}, ${STATE_NAMES[p.state]}`}
-                          className="pointer-events-auto line-clamp-2 w-full rounded border-l-[3px] bg-[rgba(255,255,255,0.07)] px-1.5 py-1 text-left text-sm leading-tight text-white hover:bg-[rgba(255,255,255,0.14)]"
-                          style={{ borderColor: COLORS[p.state] }}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <div ref={grid} className="manager-panel overflow-hidden">
+              <div className="flex items-center gap-2 px-3 py-3 sm:px-4">
+                <button type="button" aria-label="Month before" onClick={() => goTo(addMonths(month, -1))} className={ROUND}>‹</button>
+                <p aria-live="polite" className="flex-1 text-center text-2xl font-semibold text-white">
+                  {show(`${month}-01`, { month: "long" })} <span className="font-normal text-gold">{month.slice(0, 4)}</span>
+                </p>
+                <button type="button" aria-label="Month after" onClick={() => goTo(addMonths(month, 1))} className={ROUND}>›</button>
+              </div>
+
+              {moving && (
+                <p role="status" className="flex items-center gap-3 border-t border-[rgba(99,230,226,0.4)] bg-[rgba(99,230,226,0.1)] px-4 py-2 text-base text-white">
+                  <span className="min-w-0 flex-1">Tap a day for <strong>{moving.title}</strong></span>
+                  <button type="button" onClick={() => setMoving(null)} className="min-h-[44px] shrink-0 px-2 text-cyan-200 underline">Cancel</button>
+                </p>
+              )}
+
+              {view === "month" && (
+                <>
+                  <div aria-hidden="true" className={`grid grid-cols-7 border-y border-[rgba(232,184,74,0.2)] text-center text-sm ${QUIET}`}>
+                    {WEEKDAYS.map((d) => <span key={d} className="py-2">{d}</span>)}
+                  </div>
+                  <ul className="grid grid-cols-7 gap-px bg-[rgba(232,184,74,0.12)]">
+                    {daysOf(month).map((d, i) => {
+                      if (!d) return <li key={i} className="bg-[#08080f]" />;
+                      const here = shown.filter((p) => p.post_date === d);
+                      const name = show(d, { day: "numeric", month: "long" });
+                      return (
+                        <li
+                          key={d}
+                          onDragOver={(e) => { e.preventDefault(); setOver(d); }}
+                          onDragLeave={() => setOver((o) => (o === d ? null : o))}
+                          onDrop={(e) => { e.preventDefault(); void place(posts.find((p) => p.id === e.dataTransfer.getData("text/plain")), d); }}
+                          className={`manager-day relative min-h-[62px] p-1 lg:min-h-[104px] ${moving || over === d ? "is-target" : ""} ${over === d ? "is-over" : ""} ${d === day ? "is-open" : ""}`}
                         >
-                          {p.title}
-                        </button>
-                      ))}
-                    </div>
-                  </li>
+                          <button
+                            type="button"
+                            aria-label={moving ? `Move to ${name}` : `${name}, ${here.length} planned`}
+                            aria-current={d === now ? "date" : undefined}
+                            aria-pressed={moving ? undefined : d === day}
+                            onClick={() => (moving ? void place(moving, d) : setDay(d))}
+                            className="absolute inset-0"
+                          />
+                          <span className={`pointer-events-none relative flex h-7 w-7 items-center justify-center rounded-full text-sm ${d === now ? "bg-gold font-bold text-[#14100a]" : d < now ? "text-[rgba(232,234,242,0.45)]" : "text-[rgba(232,234,242,0.85)]"}`}>{Number(d.slice(8))}</span>
+                          <span className="pointer-events-none relative mt-1 flex flex-wrap gap-1 px-0.5 lg:hidden">
+                            {here.map((p) => <span key={p.id} style={{ color: COLORS[p.state] }}><KindIcon kind={p.kind} /></span>)}
+                          </span>
+                          <div className="pointer-events-none relative mt-1 hidden space-y-1 lg:block">
+                            {here.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                draggable={p.state !== "posted"}
+                                onDragStart={(e) => { e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; }}
+                                onClick={() => edit(p)}
+                                title={`${p.title}, ${STATE_NAMES[p.state]}`}
+                                className={`manager-post block w-full px-1.5 py-1 text-left text-sm leading-tight text-white ${moving ? "" : "pointer-events-auto"}`}
+                                style={{ "--state": COLORS[p.state] } as React.CSSProperties}
+                              >
+                                <span className="flex items-center gap-1" style={{ color: COLORS[p.state] }}><KindIcon kind={p.kind} className="h-3.5 w-3.5" />{p.post_time && clock(p.post_time)}</span>
+                                <span className="line-clamp-2">{p.title}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+              {view === "list" && (
+                <ul className="space-y-2 border-t border-[rgba(232,184,74,0.2)] p-3">
+                  {shown.map((p) => card(p))}
+                  {shown.length === 0 && <li className={`px-1 py-4 ${QUIET}`}>Nothing here yet.</li>}
+                </ul>
+              )}
+            </div>
+
+            <div role="group" aria-label="Show only" className="mt-3 flex flex-wrap gap-2">
+              {POST_STATES.map((s) => {
+                const count = inMonth.filter((p) => p.state === s).length;
+                if (!count && only !== s) return null;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={only === s}
+                    onClick={() => setOnly(only === s ? null : s)}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-full border px-3 text-sm ${only === s ? "border-current bg-[rgba(255,255,255,0.08)]" : "border-[rgba(255,255,255,0.14)]"}`}
+                    style={{ color: only === s ? COLORS[s] : undefined }}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[s], boxShadow: `0 0 8px ${COLORS[s]}` }} />
+                    {STATE_NAMES[s]} <strong>{count}</strong>
+                  </button>
                 );
               })}
-            </ul>
+            </div>
           </div>
-          <ul aria-label="What the colours mean" className={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm ${QUIET}`}>
-            {POST_STATES.map((s) => (
-              <li key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[s] }} />{STATE_NAMES[s]}</li>
-            ))}
-          </ul>
 
-          <div className="mt-7 grid gap-8 lg:grid-cols-2">
-            <section>
-              <h3 className="mb-2 text-xl font-semibold text-gold">{show(`${month}-01`, { month: "long" })} ({inMonth.length})</h3>
-              {inMonth.length === 0 && <p className={QUIET}>Nothing planned yet. Tap a day to add a post, or ask your <a href="#chat/instagram_head" className="text-gold underline">Instagram Head</a> to plan the month with you.</p>}
-              <ul>{inMonth.map((p) => <PostRow key={p.id} post={p} onOpen={() => edit(p)} />)}</ul>
-            </section>
+          <div className="min-w-0 space-y-6">
+            {view === "month" && (
+              <section aria-label="The day you picked">
+                <h3 className="mb-2 text-xl font-semibold text-gold">{show(day, { weekday: "long", day: "numeric", month: "long" })}</h3>
+                <ul className="space-y-2">{onDay.map((p) => card(p, false))}</ul>
+                <button type="button" onClick={() => add(day)} className="mt-2 min-h-[48px] w-full rounded-xl border border-dashed border-[rgba(232,184,74,0.45)] text-base text-gold hover:bg-[rgba(232,184,74,0.07)]">
+                  Add to this day
+                </button>
+              </section>
+            )}
+            {next && (
+              <section>
+                <h3 className="mb-2 text-xl font-semibold text-gold">Next up{daysLeft === 0 ? ", today" : daysLeft === 1 ? ", tomorrow" : `, in ${daysLeft} days`}</h3>
+                <ul>{card(next)}</ul>
+              </section>
+            )}
             <section>
               <h3 className="mb-2 text-xl font-semibold text-gold">No day yet ({undated.length})</h3>
+              <ul className="space-y-2">{undated.map((p) => card(p))}</ul>
               {undated.length === 0 && <p className={QUIET}>Ideas without a day wait here.</p>}
-              <ul>{undated.map((p) => <PostRow key={p.id} post={p} onOpen={() => edit(p)} />)}</ul>
             </section>
+            <p className={`text-base ${QUIET}`}>
+              Want help? Ask your <a href="#chat/instagram_head" className="text-gold underline">Instagram Head</a> to plan the month with you. Nothing posts by itself from here, and you still approve every reel.
+            </p>
           </div>
-          <p className={`mt-6 text-base ${QUIET}`}>This is your plan. Nothing posts by itself from here, and you still approve every reel.</p>
-        </>
+        </div>
       )}
       {open && <PostForm key={open.id} open={open} act={act} close={() => setOpen(null)} />}
     </>
