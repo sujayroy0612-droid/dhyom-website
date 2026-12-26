@@ -43,6 +43,12 @@ const daysOf = (month: string): (string | null)[] => {
   });
 };
 
+/** What a tap on the post's own link opens. The link holds the finished video or pictures only, never the script. */
+const linkName = ({ kind, link }: Pick<CalendarPost, "kind" | "link">) =>
+  link?.includes("instagram.com/") ? "See it on Instagram" : kind === "post" ? "See the pictures" : "Watch the video";
+/** The script page named in the notes, if there is one. */
+const scriptLink = (details: string) => details.match(/https:\/\/claude\.ai\/artifact\/\w+/)?.[0];
+
 type Fields = Omit<CalendarPost, "id" | "name" | "updated_at">;
 type Open = { id: string; name: string | null; updated_at: string | null; post: Fields };
 type Act = (body: Record<string, unknown>) => Promise<string | null>;
@@ -54,6 +60,7 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
   const [sure, setSure] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
+  const script = scriptLink(post.details);
   const set = (change: Partial<Fields>) => setPost((p) => ({ ...p, ...change }));
 
   async function run(body: Record<string, unknown>) {
@@ -78,6 +85,11 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
         }}
       >
         <h2 id="post-form-title" className="text-xl font-semibold text-gold">{open.updated_at ? `Edit ${open.name ?? "this post"}` : "Add to your calendar"}</h2>
+        {open.post.link ? (
+          <a href={open.post.link} target="_blank" rel="noopener noreferrer" className="manager-primary mt-3 flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-base font-semibold">
+            <KindIcon kind={open.post.kind} className="h-5 w-5" />{linkName(open.post)}
+          </a>
+        ) : open.updated_at && <p className={`mt-2 text-base ${QUIET}`}>{open.post.kind === "post" ? "The pictures are not ready yet." : "The video is not ready yet."}</p>}
         <label className="mt-3 block text-sm">
           Title
           <input required maxLength={140} value={post.title} onChange={(e) => set({ title: e.target.value })} className={FIELD} />
@@ -106,13 +118,13 @@ function PostForm({ open, act, close }: { open: Open; act: Act; close: () => voi
         </div>
         <label className="mt-3 block text-sm">
           Script, caption or notes
-          <textarea rows={5} maxLength={3000} value={post.details} onChange={(e) => set({ details: e.target.value })} className={FIELD} />
+          <textarea rows={9} maxLength={3000} value={post.details} onChange={(e) => set({ details: e.target.value })} className={FIELD} />
         </label>
+        {script && <a href={script} target="_blank" rel="noopener noreferrer" className="inline-block py-2 text-base text-gold underline">Open the full script</a>}
         <label className="mt-3 block text-sm">
-          Link to the video or post
+          Link to the finished video or pictures
           <input type="url" placeholder="https://" value={post.link ?? ""} onChange={(e) => set({ link: e.target.value.trim() || null })} className={FIELD} />
         </label>
-        {open.post.link && <a href={open.post.link} target="_blank" rel="noopener noreferrer" className="inline-block py-2 text-base text-gold underline">Open the link</a>}
         {problem && <p role="alert" className="mt-3 text-[#F08A8A]">{problem}</p>}
         <div className="mt-4 flex flex-wrap gap-2.5">
           <button disabled={busy} className="manager-primary min-h-[44px] rounded-full px-6 text-base font-semibold disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
@@ -165,6 +177,11 @@ function PostCard({ post, day = true, onOpen, onMove }: { post: CalendarPost; da
           <span className={`text-sm ${QUIET}`}><span style={{ color }}>{STATE_NAMES[post.state]}</span>{when && ` · ${when}`}</span>
         </span>
       </button>
+      {post.link && (
+        <a href={post.link} target="_blank" rel="noopener noreferrer" aria-label={`${linkName(post)}: ${post.title}`} className="flex min-w-[64px] shrink-0 items-center justify-center px-3 text-sm font-semibold text-gold hover:bg-[rgba(232,184,74,0.1)]">
+          {post.kind === "post" ? "See" : "Watch"}
+        </a>
+      )}
       {onMove && (
         <button type="button" onClick={onMove} aria-label={`${post.post_date ? "Move" : "Pick a day for"} ${post.title}`} className="min-w-[64px] shrink-0 px-3 text-sm font-semibold text-cyan-200 hover:bg-[rgba(99,230,226,0.1)]">
           {post.post_date ? "Move" : "Pick day"}
