@@ -79,13 +79,37 @@ function Contact({ person }: { person: ContactCard }) {
   );
 }
 
-const REQUEST_STATUS: Record<OwnerRequest["status"], string> = { new: "Sent, not picked up yet", working: "Being worked on", answered: "Answered" };
+const REQUEST_STATUS: Record<OwnerRequest["status"], string> = { new: "Saved, but nobody has picked it up yet", working: "Being worked on", answered: "Answered" };
+
+/** Tells the team again, and says what is wrong if that fails. */
+function SendAgain({ id }: { id: string }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try {
+      const res = await adminFetch("/api/admin/marketing-agent", { method: "POST", body: JSON.stringify({ action: "resend", id }) });
+      const json = await res.json();
+      setNote(res.ok ? json.note ?? "Your team has been told. The answer comes here and on Telegram." : json.error);
+    } catch {
+      setNote("You seem to be offline. Please try again.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="mt-1">
+      {note && <p role="status" className="text-base">{note}</p>}
+      <button type="button" disabled={busy} onClick={() => void send()} className={`${LINK} min-h-[44px] text-base disabled:opacity-50`}>{busy ? "Sending…" : "Send again"}</button>
+    </div>
+  );
+}
 
 /** Where a request to an agent stands, and the agent's answer. */
 export function RequestAnswer({ request }: { request: OwnerRequest }) {
   return (
     <>
       <p className="mt-2 font-semibold text-signal">{REQUEST_STATUS[request.status]}</p>
+      {request.status === "new" && <SendAgain id={request.id} />}
       {request.reply && <div className="mt-1 break-words"><Reply text={request.reply} /></div>}
       {request.link && <a href={request.link} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-block py-2`}>Open what it made</a>}
     </>
@@ -191,7 +215,8 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
         const { error } = await res.json().catch(() => ({ error: null }));
         return update("cancelled", error ?? "It could not be saved. Please ask again.");
       }
-      update("saved");
+      const { note } = await res.json();
+      update("saved", note ?? undefined);
       onChanged();
     } catch {
       update("waiting", "You seem to be offline. Please try again.");

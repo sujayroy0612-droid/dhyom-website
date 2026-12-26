@@ -130,8 +130,6 @@ export interface AgentLine {
 export interface DashboardData {
   team: AgentLine[];
   requests: OwnerRequest[];
-  /** How long a new request can wait. */
-  pickup: string;
   mode: Mode;
   gmailReady: boolean;
   plan: PlanRun | null;

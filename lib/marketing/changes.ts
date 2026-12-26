@@ -83,8 +83,8 @@ interface Prepared {
   title: string;
   lines: ChangeCard["lines"];
   before: ConfirmedChange["before"];
-  /** Saves it. Throws when the value is no longer `before`. */
-  save: (id: string) => Promise<void>;
+  /** Saves it. Throws when the value is no longer `before`. May return something the owner should know. */
+  save: (id: string) => Promise<string | null | void>;
 }
 
 async function prepare(change: Change): Promise<Prepared> {
@@ -210,8 +210,8 @@ export async function proposeChange(change: Change): Promise<ChangeCard> {
   return { title, lines, confirm: { change, before, id: crypto.randomUUID() } };
 }
 
-export async function applyChange({ change, before, id }: ConfirmedChange): Promise<void> {
+export async function applyChange({ change, before, id }: ConfirmedChange): Promise<string | null> {
   const current = await prepare(change);
   if (current.before !== before) throw moved();
-  await current.save(id);
+  return (await current.save(id)) ?? null;
 }

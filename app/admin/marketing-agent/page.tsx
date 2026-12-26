@@ -164,7 +164,7 @@ function Talkers({ talker }: { talker?: Talker }) {
   );
 }
 
-function Requests({ requests, pickup }: { requests: OwnerRequest[]; pickup: string }) {
+function Requests({ requests }: { requests: OwnerRequest[] }) {
   if (requests.length === 0) return null;
   return (
     <Section title="What you asked for">
@@ -174,7 +174,6 @@ function Requests({ requests, pickup }: { requests: OwnerRequest[]; pickup: stri
             <p className="text-sm text-gold">{AGENT_NAMES[r.agent]} · {day(r.created_at)}</p>
             <p className="break-words text-white">{r.request}</p>
             <RequestAnswer request={r} />
-            {r.status === "new" && <p className={`text-base ${QUIET}`}>{pickup}</p>}
           </li>
         ))}
       </ul>
@@ -561,7 +560,7 @@ export default function MarketingAgentPage() {
           {tab === "team" && data && (
             <>
               <Team team={data.team} />
-              <Requests requests={data.requests} pickup={data.pickup} />
+              <Requests requests={data.requests} />
               <Section title="Planning and emails">
                 <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[rgba(232,184,74,0.35)]" role="group" aria-label="Agent switch">
                   {MODES.map((m) => (

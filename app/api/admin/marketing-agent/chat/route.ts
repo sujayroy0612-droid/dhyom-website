@@ -16,7 +16,7 @@ export const maxDuration = 60;
 // The tools do the sums, so a small model answers well for a few paise. Set DHYOM_CHAT_MODEL to try another one.
 const MODEL = process.env.DHYOM_CHAT_MODEL || "claude-haiku-5-5";
 const MAX_STEPS = 8;
-const HISTORY = 20;
+const HISTORY = 40;
 
 const Body = z.object({
   agent: z.enum(TALKER_KEYS).optional(),
