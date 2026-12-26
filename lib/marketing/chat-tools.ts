@@ -371,7 +371,7 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
       description:
         "Prepare one change and show it to the owner as a card with a Confirm button. Nothing is saved until they tap it. " +
         "It can change an order's status, a product's stock, price, MRP or costs, a raw material's stock, tick a weekly task, add an offline sale (not Amazon, Flipkart or Meesho: those units go on the Inventory page), " +
-        "or send a request to an agent, such as a change to a reel or its script. " +
+        "or send a request to an agent, such as a change to a reel or its script. Ideas and drafts are not requests: write those in the chat. " +
         "Use it only when the owner's own message asks for the change and says what it should be. Look up the product or order first. Call it once for each change.",
       inputSchema: z.object({ change: Change }),
       run: async ({ change }) => {
