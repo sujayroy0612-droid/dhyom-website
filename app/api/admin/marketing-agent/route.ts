@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminClient } from "@/lib/agent/catalogue";
 import { gmailReady } from "@/lib/marketing/gmail";
 import { WEEKLY_CHAT_LIMIT, WEEKLY_SPEND_LIMIT, getMode, latestPlan, must, spentThisWeek } from "@/lib/marketing/store";
-import { recentRequests, resendRequest } from "@/lib/marketing/requests";
+import { recentRequests } from "@/lib/marketing/requests";
 import { teamReport } from "@/lib/marketing/team";
 import type { DashboardData, Lead } from "@/lib/marketing/types";
 import { reviewUrl } from "@/lib/traffic/guides";
@@ -16,7 +16,6 @@ const text = z.string().trim().min(1).max(3000);
 const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("mode"), mode: z.enum(["off", "prepare", "send"]) }),
   z.object({ action: z.literal("approve"), id: z.uuid(), subject: text, body: text, followup: text }),
-  z.object({ action: z.literal("resend"), id: z.guid() }),
   z.object({ action: z.literal("skip"), id: z.uuid() }),
   z.object({ action: z.literal("task"), id: z.uuid(), index: z.number().int().min(0).max(2), done: z.boolean() }),
 ]);
@@ -70,8 +69,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Connect Gmail first: add GMAIL_APP_PASSWORD in Vercel." }, { status: 409 });
       }
       must("Save the switch", await sb.from("marketing_settings").upsert({ id: true, mode: input.mode }));
-    } else if (input.action === "resend") {
-      return NextResponse.json({ ok: true, note: await resendRequest(input.id) });
     } else if (input.action === "task") {
       const plan = await latestPlan();
       const task = plan?.id === input.id ? plan.result.plan.tasks[input.index] : undefined;

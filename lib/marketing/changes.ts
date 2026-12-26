@@ -3,7 +3,7 @@ import { createOfflineSale } from "@/lib/admin/offline-sales";
 import { adminClient } from "@/lib/agent/catalogue";
 import { latestPlan, must } from "@/lib/marketing/store";
 import { PostFields, calendarPosts, changePost } from "@/lib/marketing/calendar";
-import { pickupTime, sendRequest } from "@/lib/marketing/requests";
+import { PICKUP, sendRequest } from "@/lib/marketing/requests";
 import { AGENT_KEYS, AGENT_NAMES, STATE_NAMES } from "@/lib/marketing/types";
 import type { ChangeCard } from "@/lib/marketing/chat-events";
 
@@ -95,8 +95,8 @@ interface Prepared {
   title: string;
   lines: ChangeCard["lines"];
   before: ConfirmedChange["before"];
-  /** Saves it. Throws when the value is no longer `before`. May return something the owner should know. */
-  save: (id: string) => Promise<string | null | void>;
+  /** Saves it. Throws when the value is no longer `before`. */
+  save: (id: string) => Promise<void>;
 }
 
 async function prepare(change: Change): Promise<Prepared> {
@@ -211,7 +211,7 @@ async function prepare(change: Change): Promise<Prepared> {
         title: `Send to ${AGENT_NAMES[change.agent]}`,
         lines: [
           { label: "Your request", to: change.request },
-          { label: "When", to: pickupTime() },
+          { label: "When", to: PICKUP },
         ],
         before: null,
         save: (id) => sendRequest(id, change.agent, change.request),
@@ -255,8 +255,8 @@ export async function proposeChange(change: Change): Promise<ChangeCard> {
   return { title, lines, confirm: { change, before, id: crypto.randomUUID() } };
 }
 
-export async function applyChange({ change, before, id }: ConfirmedChange): Promise<string | null> {
+export async function applyChange({ change, before, id }: ConfirmedChange): Promise<void> {
   const current = await prepare(change);
   if (current.before !== before) throw moved();
-  return (await current.save(id)) ?? null;
+  await current.save(id);
 }

@@ -8,9 +8,9 @@ export async function POST(req: NextRequest) {
   const parsed = ConfirmedChange.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "That change could not be read. Please ask again." }, { status: 400 });
   try {
-    const note = await applyChange(parsed.data);
+    await applyChange(parsed.data);
     console.log("[manager-change]", parsed.data.change.type);
-    return NextResponse.json({ ok: true, note });
+    return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[manager-change]", err);
     return NextResponse.json({ error: err instanceof Error ? err.message : "It could not be saved." }, { status: 409 });

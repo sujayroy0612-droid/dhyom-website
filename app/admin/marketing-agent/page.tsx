@@ -176,6 +176,7 @@ function Requests({ requests }: { requests: OwnerRequest[] }) {
             <p className="text-sm text-gold">{AGENT_NAMES[r.agent]} · {day(r.created_at)}</p>
             <p className="break-words text-white">{r.request}</p>
             <RequestAnswer request={r} />
+            {r.status === "new" && <p className={`text-base ${QUIET}`}>Your team checks every 2 hours, from 10 AM to 10 PM, while your laptop is on with the Claude app open.</p>}
           </li>
         ))}
       </ul>
