@@ -63,6 +63,7 @@ export const AGENT_NAMES = {
   creators: "Creator Partnerships",
   pinterest: "Pinterest",
   guides: "Website Guides",
+  backlinks: "Backlinks",
   google: "Google Search and Visitors",
   whatsapp_offers: "WhatsApp Offers",
   customers: "Customer List",
@@ -75,7 +76,7 @@ export const AGENT_KEYS = Object.keys(AGENT_NAMES) as [AgentKey, ...AgentKey[]];
 /** The company under the marketing manager. Each head answers for the agents in it. */
 export const DEPARTMENTS = [
   { key: "instagram_head", name: "Instagram Head", job: "Runs everything on your Instagram", agents: ["reels", "calendar", "instagram", "comment_dm", "creators"] },
-  { key: "seo_manager", name: "SEO Manager", job: "Gets you found on Google and Pinterest", agents: ["pinterest", "guides", "google"] },
+  { key: "seo_manager", name: "SEO Manager", job: "Gets you found on Google and Pinterest", agents: ["guides", "backlinks", "pinterest", "google"] },
   { key: "whatsapp_manager", name: "WhatsApp Manager", job: "Runs WhatsApp offers to buyers who said yes", agents: ["whatsapp_offers"] },
   { key: "sales_head", name: "Sales and Customer Head", job: "Looks after your shop, buyers and new business", agents: ["website", "customers", "outreach"] },
 ] as const satisfies readonly { key: string; name: string; job: string; agents: readonly AgentKey[] }[];
@@ -117,6 +118,22 @@ export interface CalendarPost {
   details: string;
   state: (typeof POST_STATES)[number];
   link: string | null;
+  updated_at: string;
+}
+
+/** A place that links, or could link, to dhyom.in. */
+export interface Backlink {
+  id: string;
+  name: string;
+  url: string;
+  kind: "directory" | "article" | "creator" | "own_site" | "other";
+  why: string;
+  /** The exact listing text or message the owner says yes to. */
+  message: string;
+  next_step: string;
+  /** "ready" waits for the owner's yes, which makes it "approved". */
+  status: "found" | "ready" | "approved" | "sent" | "live" | "skipped";
+  live_url: string | null;
   updated_at: string;
 }
 

@@ -52,6 +52,7 @@ ${
     ? "- Outreach emails: the agent finds creators, gifting partners and companies and writes to them. The owner approves each email and answers replies personally."
     : "- Outreach to creators, gift shops and companies happens on Instagram only. The owner has switched outreach emails off, so never suggest emailing anyone."
 }
+- Backlinks: the agent looks for new places every week and sends nothing before the owner says yes in the app. Never suggest buying links.
 - Instagram reels: made and posted by the reels agent. People who comment get a product link once that is switched on.
 - Instagram numbers: how many people reels reach, how many skip in the first 3 seconds, and taps on the profile link. Use them to choose what to post next.
 - Creators and WhatsApp offers: each has its own agent. The owner packs the creator boxes and approves each day's offers.

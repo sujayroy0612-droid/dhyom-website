@@ -1,8 +1,9 @@
 import { adminClient } from "@/lib/agent/catalogue";
+import { backlinks } from "@/lib/marketing/backlinks";
 import { calendarPosts } from "@/lib/marketing/calendar";
 import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
-import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus } from "@/lib/marketing/types";
+import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus, type Backlink } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { reviewUrl } from "@/lib/traffic/guides";
 
@@ -106,6 +107,30 @@ async function guidesLine(): Promise<AgentLine> {
   };
 }
 
+/** The agent looks for new places once a week. */
+const BACKLINKS_STALE_AFTER = 8;
+
+async function backlinksLine(): Promise<AgentLine> {
+  const places = await backlinks();
+  const having = (status: Backlink["status"]) => places.filter((p) => p.status === status).length;
+  const ready = having("ready");
+  // The owner's own taps also count as a change, so an old list can look fresh for a few days
+  const updatedAt = places[0]?.updated_at ?? null;
+  return {
+    key: "backlinks",
+    name: AGENT_NAMES.backlinks,
+    job: "Finds other websites that can link to dhyom.in, every week",
+    status: ready > 0 || !updatedAt ? "waiting" : "working",
+    summary: updatedAt
+      ? `${many(having("live"), "link")} live, ${having("sent")} sent and waiting, ${having("approved")} being done, ${having("found")} being prepared.`
+      : "The first list is being made.",
+    needsYou: ready > 0 ? `Say yes or no to ${many(ready, "backlink")}` : null,
+    link: `${BASE_URL}/admin/marketing-agent#backlinks`,
+    updatedAt,
+    stale: !!updatedAt && new Date(updatedAt) < new Date(daysAgo(BACKLINKS_STALE_AFTER)),
+  };
+}
+
 async function websiteLine(): Promise<AgentLine> {
   const week = daysAgo(7);
   const sb = adminClient();
@@ -197,11 +222,12 @@ export async function teamReport(google: Promise<GoogleNumbers | null> = googleN
     console.error(`[marketing-team] ${key}`, err);
     return { key, name: AGENT_NAMES[key], job: "", status: "problem", summary: "Its numbers could not be read just now.", needsYou: null, link: null, updatedAt: null, stale: false };
   };
-  const [reports, calendar, outreach, guides, website, customers, googleReport] = await Promise.all([
+  const [reports, calendar, outreach, guides, links, website, customers, googleReport] = await Promise.all([
     adminClient().from("agent_reports").select("*"),
     calendarLine().catch(failed("calendar")),
     outreachLine().catch(failed("outreach")),
     guidesLine().catch(failed("guides")),
+    backlinksLine().catch(failed("backlinks")),
     websiteLine().catch(failed("website")),
     customersLine().catch(failed("customers")),
     google.then(googleLine).catch(failed("google")),
@@ -214,8 +240,9 @@ export async function teamReport(google: Promise<GoogleNumbers | null> = googleN
     reported("instagram"),
     reported("comment_dm"),
     reported("creators"),
-    reported("pinterest"),
     guides,
+    links,
+    reported("pinterest"),
     googleReport,
     reported("whatsapp_offers"),
     website,

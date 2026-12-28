@@ -6,6 +6,7 @@ import { adminClient } from "@/lib/agent/catalogue";
 import { buildCustomers, cleanPhone } from "@/lib/customers/build";
 import { loadCustomerRows } from "@/lib/customers/load";
 import type { Customer } from "@/lib/customers/types";
+import { backlinks } from "@/lib/marketing/backlinks";
 import { Change, proposeChange } from "@/lib/marketing/changes";
 import { calendarPosts } from "@/lib/marketing/calendar";
 import type { ManagerEvent } from "@/lib/marketing/chat-events";
@@ -111,7 +112,7 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
     betaZodTool({
       name: "get_team",
       description:
-        "What every marketing agent is doing: reels, content calendar, Instagram, comment to DM, creators, Pinterest, search guides, WhatsApp offers, " +
+        "What every marketing agent is doing: reels, content calendar, Instagram, comment to DM, creators, search guides, backlinks, Pinterest, WhatsApp offers, " +
         "customer list, website and Google. Includes each agent's newest report and what it needs from the owner, plus this week's plan and tasks.",
       inputSchema: z.object({}),
       run: async () => {
@@ -161,6 +162,25 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
         status("Opening your calendar");
         const posts = await calendarPosts(from, to);
         return JSON.stringify(posts.map((p) => ({ ...p, updated_at: undefined, details: p.details.slice(0, 600) })));
+      },
+    }),
+
+    betaZodTool({
+      name: "get_backlinks",
+      description:
+        "Websites that link, or could link, to dhyom.in: why each fits, the text to send, the next step and its status. " +
+        "ready waits for the owner's yes, approved is being done, sent waits for the website, live has the link.",
+      inputSchema: z.object({}),
+      run: async () => {
+        status("Looking at your backlinks");
+        const places = await backlinks();
+        return JSON.stringify(places.slice(0, 60).map((p) => ({
+          ...p,
+          id: undefined,
+          updated_at: undefined,
+          message: p.message.slice(0, 600),
+          changed_on: indianDay(p.updated_at),
+        })));
       },
     }),
 
