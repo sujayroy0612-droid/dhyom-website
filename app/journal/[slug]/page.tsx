@@ -1,14 +1,16 @@
 export const dynamic = "force-dynamic";
 
-import { cache } from "react";
+import { cache, Fragment } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import GuideFigure from "@/components/GuideFigure";
 import JsonLd from "@/components/JsonLd";
 import PolicyLayout from "@/components/PolicyLayout";
 import ProductCard from "@/components/ProductCard";
 import { loadCatalogue } from "@/lib/agent/catalogue";
 import { BASE_URL, breadcrumbJsonLd, pageMetadata, truncate } from "@/lib/seo";
 import { paragraphs, publishedGuide, type Guide } from "@/lib/traffic/guides";
+import { guidePhotos, photoAfterSection } from "@/lib/traffic/photos";
 
 interface PageProps {
   params: { slug: string };
@@ -16,22 +18,39 @@ interface PageProps {
 
 const getGuide = cache(publishedGuide);
 
+// Shared by generateMetadata and the page, so each visit loads the products once
+const getProductsAndPhotos = cache(async (slug: string) => {
+  const slugs = (await getGuide(slug))?.content.product_slugs ?? [];
+  try {
+    const { products } = await loadCatalogue();
+    return {
+      products: slugs.flatMap((s) => products.find((p) => p.slug === s) ?? []),
+      photos: await guidePhotos(slugs, products),
+    };
+  } catch {
+    return { products: [], photos: [] }; // the guide still reads well without them
+  }
+});
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const guide = await getGuide(params.slug);
   if (!guide) return {};
+  const { photos } = await getProductsAndPhotos(params.slug);
   return pageMetadata(
     { title: guide.title, description: truncate(guide.content.meta_description) },
-    `/journal/${guide.slug}`
+    `/journal/${guide.slug}`,
+    photos.map((p) => p.src)
   );
 }
 
-function articleJsonLd(guide: Guide) {
+function articleJsonLd(guide: Guide, images: string[]) {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: guide.title,
     description: guide.content.meta_description,
     datePublished: guide.published_at,
+    ...(images.length ? { image: images } : {}),
     mainEntityOfPage: `${BASE_URL}/journal/${guide.slug}`,
     author: { "@id": `${BASE_URL}/#organization` },
     publisher: { "@type": "Organization", "@id": `${BASE_URL}/#organization`, name: "Dhyom", url: BASE_URL },
@@ -54,13 +73,12 @@ export default async function GuidePage({ params }: PageProps) {
   const guide = await getGuide(params.slug);
   if (!guide) notFound();
 
-  const { intro, sections, faq, product_slugs, sources } = guide.content;
-  const catalogue = await loadCatalogue().catch(() => ({ products: [] }));
-  const products = product_slugs.flatMap((s) => catalogue.products.find((p) => p.slug === s) ?? []);
+  const { intro, sections, faq, sources } = guide.content;
+  const { products, photos } = await getProductsAndPhotos(params.slug);
 
   return (
     <PolicyLayout eyebrow="Journal" title={guide.title}>
-      <JsonLd data={articleJsonLd(guide)} />
+      <JsonLd data={articleJsonLd(guide, photos.map((p) => p.src))} />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Journal", path: "/journal" },
@@ -68,12 +86,19 @@ export default async function GuidePage({ params }: PageProps) {
         ])}
       />
       <Body text={intro} />
-      {sections.map((s) => (
-        <section key={s.heading} className="flex flex-col gap-4">
-          <h2 className={H2}>{s.heading}</h2>
-          <Body text={s.body} />
-        </section>
-      ))}
+      {photos[0] && <GuideFigure photo={photos[0]} priority />}
+      {sections.map((s, i) => {
+        const photo = photoAfterSection(photos, i);
+        return (
+          <Fragment key={s.heading}>
+            <section className="flex flex-col gap-4">
+              <h2 className={H2}>{s.heading}</h2>
+              <Body text={s.body} />
+            </section>
+            {photo && <GuideFigure photo={photo} />}
+          </Fragment>
+        );
+      })}
 
       {products.length > 0 && (
         <section className="flex flex-col gap-5">

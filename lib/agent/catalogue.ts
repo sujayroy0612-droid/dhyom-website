@@ -11,6 +11,7 @@ export type CatalogueItem = AgentProduct & {
   mrp: number | null;
   slug: string | null;
   details: string;
+  photos: string[];
 };
 
 export interface Catalogue {
@@ -51,6 +52,7 @@ function toItem(p: DbProduct): CatalogueItem {
     fragrance: p.fragrance,
     slug: p.slug,
     details: (p.short_description || p.description || "").slice(0, 300),
+    photos: [p.image_url, ...(p.image_urls ?? [])].filter((u): u is string => !!u),
   };
 }
 

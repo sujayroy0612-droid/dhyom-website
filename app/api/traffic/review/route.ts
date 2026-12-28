@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminClient } from "@/lib/agent/catalogue";
+import { adminClient, loadCatalogue } from "@/lib/agent/catalogue";
 import { BASE_URL } from "@/lib/seo";
 import { pingSearchEngines } from "@/lib/traffic/indexnow";
 import { escapeHtml, paragraphs, validToken, type Guide } from "@/lib/traffic/guides";
+import { guidePhotos, photoAfterSection, type GuidePhoto } from "@/lib/traffic/photos";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,13 @@ export async function GET(req: NextRequest) {
 
   const c = guide.content;
   const html = (s: string) => paragraphs(s).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+  const photos = await loadCatalogue()
+    .then(({ products }) => guidePhotos(c.product_slugs, products))
+    .catch((): GuidePhoto[] => []);
+  const figure = (p?: GuidePhoto) =>
+    p
+      ? `<figure style="margin:24px 0;text-align:center"><img src="${escapeHtml(p.src)}" alt="${escapeHtml(p.alt)}" style="max-width:100%;max-height:480px"><figcaption style="font:14px Arial;color:#666">${escapeHtml(p.caption)}</figcaption></figure>`
+      : "";
   const button = (action: string, label: string, style: string) =>
     `<button name="action" value="${action}" style="font:16px Arial;padding:14px 20px;border:1px solid #3D1428;cursor:pointer;${style}">${label}</button>`;
   const actions =
@@ -43,8 +51,8 @@ ${button("publish", "Publish it", "background:#3D1428;color:#fff")}${button("ski
   return page(
     guide.title,
     `<p style="font:14px Arial;color:#666">Status: ${guide.status}. Check the facts before you publish.</p>
-<h1 style="line-height:1.25">${escapeHtml(guide.title)}</h1>${html(c.intro)}
-${c.sections.map((s) => `<h2>${escapeHtml(s.heading)}</h2>${html(s.body)}`).join("")}
+<h1 style="line-height:1.25">${escapeHtml(guide.title)}</h1>${html(c.intro)}${figure(photos[0])}
+${c.sections.map((s, i) => `<h2>${escapeHtml(s.heading)}</h2>${html(s.body)}${figure(photoAfterSection(photos, i))}`).join("")}
 <h2>Questions</h2>${c.faq.map((f) => `<h3>${escapeHtml(f.question)}</h3>${html(f.answer)}`).join("")}
 <h2>Products shown</h2><p>${c.product_slugs.map(escapeHtml).join(", ")}</p>
 <h2>Pinterest pins</h2>${c.pins.map((p) => `<p><strong>${escapeHtml(p.headline)}</strong><br>${escapeHtml(p.description)}</p>`).join("")}
