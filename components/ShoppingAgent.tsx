@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import DhyomOrb from "@/components/DhyomOrb";
 import { useCart } from "@/lib/cart/CartContext";
 import { trackEvent } from "@/lib/funnel/track";
 import { type AgentEvent, type AgentProduct, type ChatRequest, whatsappUrl } from "@/lib/agent/events";
@@ -32,19 +33,6 @@ const STARTERS = [
     icon: "M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 18.5a1.7 1.7 0 1 0 0-.1M17.5 18.5a1.7 1.7 0 1 0 0-.1",
   },
 ];
-
-/** A lit diya: the assistant's face on the button, in the header and while it is replying. */
-function Diya({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <g className="agent-flame">
-        <path d="M16 2.5c3.3 4.2 5 7 5 9.8a5 5 0 0 1-10 0c0-2.8 1.7-5.6 5-9.8Z" fill="#E9A23B" />
-        <path d="M16 8.5c1.6 2.1 2.4 3.4 2.4 4.8a2.4 2.4 0 0 1-4.8 0c0-1.4.8-2.7 2.4-4.8Z" fill="#FFF3D6" />
-      </g>
-      <path d="M3 18.5c3.5 1.6 8 2.3 13 2.3s9.5-.7 13-2.3c-.5 6.2-5.7 10-13 10s-12.5-3.8-13-10Z" fill="currentColor" />
-    </svg>
-  );
-}
 
 /** Plain text with web addresses (such as a courier tracking link) made clickable. */
 function MessageText({ text }: { text: string }) {
@@ -247,10 +235,10 @@ export default function ShoppingAgent() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask Dhyom: open the shopping assistant"
-          className="agent-launcher fixed right-5 z-50 flex h-[60px] w-[60px] items-center justify-center gap-2.5 rounded-full border border-brass bg-gradient-to-br from-velvet-wine to-damson text-brass shadow-[0_6px_24px_rgba(0,0,0,0.45)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory sm:w-auto sm:pl-4 sm:pr-6"
+          title="Ask Dhyom"
+          className="agent-launcher fixed right-5 z-50 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
         >
-          <Diya size={34} />
-          <span className="hidden font-body text-[1.15rem] font-semibold text-ivory sm:inline">Ask Dhyom</span>
+          <DhyomOrb size={68} />
         </button>
       )}
 
@@ -270,9 +258,7 @@ export default function ShoppingAgent() {
           >
             <header className="flex items-center justify-between border-b border-[rgba(196,163,115,0.25)] bg-gradient-to-r from-velvet-wine to-damson px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(196,163,115,0.55)] bg-black-plum text-brass">
-                  <Diya size={28} />
-                </span>
+                <DhyomOrb size={46} />
                 <div>
                   <h2 className="text-[1.05rem] leading-tight text-ivory">Ask Dhyom</h2>
                   <p className="font-body text-[0.95rem] leading-tight text-[rgba(245,237,224,0.80)]">AI shopping assistant</p>
@@ -311,7 +297,7 @@ export default function ShoppingAgent() {
               className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 font-body text-[1.1rem] font-normal leading-snug text-ivory"
             >
               <div className={items.length === 0 ? "flex flex-col items-center px-2 pb-2 text-center sm:pt-4 text-brass" : "sr-only"}>
-                <Diya size={64} />
+                <DhyomOrb size={92} />
                 <p className="mt-3 font-display text-[1.6rem] leading-tight text-ivory">Namaste</p>
                 <p className="mt-2 text-[1.15rem] text-[rgba(245,237,224,0.88)] [text-wrap:balance]">{GREETING}</p>
               </div>
@@ -372,7 +358,7 @@ export default function ShoppingAgent() {
                 }
               })}
 
-              {status && <p className="flex items-center gap-2 text-brass"><Diya size={26} />{status}…</p>}
+              {status && <p className="flex items-center gap-2 text-brass"><DhyomOrb size={30} />{status}…</p>}
             </div>
 
             <form

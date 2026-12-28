@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { settleWaitingEvents } from "@/lib/funnel/track";
 
 const CONSENT_KEY = "cookie-consent";
 
@@ -21,6 +23,7 @@ function applyGrant() {
 }
 
 export default function CookieConsent() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -40,15 +43,18 @@ export default function CookieConsent() {
   function accept() {
     try { localStorage.setItem(CONSENT_KEY, "granted"); } catch {}
     applyGrant();
+    settleWaitingEvents(true);
     setVisible(false);
   }
 
   function reject() {
     try { localStorage.setItem(CONSENT_KEY, "denied"); } catch {}
+    settleWaitingEvents(false);
     setVisible(false);
   }
 
-  if (!visible) return null;
+  // In the admin area it would cover the menu, and without an answer nothing is tracked
+  if (!visible || pathname.startsWith("/admin")) return null;
 
   return (
     <div

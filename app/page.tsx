@@ -154,16 +154,16 @@ const pillars = [
 
 /* ─── Festival campaign section config ───────────────── */
 const FESTIVAL_CAMPAIGN = {
-  eyebrow:         "DIWALI",
-  headline:        "The Diwali",
-  headlineAccent:  "Collection",
-  paragraph:       "A gift that keeps the home lit long after the festival ends. Candles, incense, and intention, assembled for the people who make your Diwali.",
-  buttonLabel:     "SHOP THE COLLECTION",
-  buttonHref:      "/shop/gift/diwali",
-  secondLinkLabel: "Or build your own hamper",
-  secondLinkHref:  "/build-your-hamper",
-  imageUrl:        "/diwali-collection.jpg",
-  imageAlt:        "Dhyom Diwali gift box — a decorative Mughal-pattern gift box with brass latches, surrounded by lit diyas, marigold flowers, and scattered rose petals in warm candlelight",
+  eyebrow:         "WEDDING HAMPERS",
+  headline:        "The Wedding",
+  headlineAccent:  "Hamper",
+  paragraph:       "A gift that stays in their home long after the wedding ends. Candles, incense, and sacred keepsakes, chosen by you for the couple and the family.",
+  buttonLabel:     "BUILD A WEDDING HAMPER",
+  buttonHref:      "/shop/gift/wedding/build-your-own-hamper",
+  secondLinkLabel: "Bulk orders for your guests",
+  secondLinkHref:  "/shop/gift/wedding",
+  imageUrl:        "/wedding-hamper.jpg",
+  imageAlt:        "Dhyom wedding hamper: a decorative patterned gift box with a brass handle, surrounded by marigolds, rose petals, sweets and lit brass diyas",
 };
 
 /* ─── Helpers ─────────────────────────────────────────── */

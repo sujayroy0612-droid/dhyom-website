@@ -131,6 +131,7 @@ export default function CheckoutPage() {
   const [errors,       setErrors]       = useState<FormErrors>({});
   const [submitting,   setSubmitting]   = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [whatsappOffers, setWhatsappOffers] = useState(false);
   const [paymentType,  setPaymentType]  = useState<"online" | "partial_cod">("online");
 
   const orderPlacedRef = useRef(false);
@@ -311,6 +312,7 @@ export default function CheckoutPage() {
       shipping_state: form.state,
       shipping_pincode: form.pincode.trim(),
       order_notes: form.notes.trim() || null,
+      whatsapp_offers: whatsappOffers,
     };
 
     try {
@@ -607,6 +609,10 @@ export default function CheckoutPage() {
                   <Field label="Order Notes (optional)" error={undefined}>
                     <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Special delivery instructions, gift messages..." rows={3} className={`${inputNormal} resize-none`} />
                   </Field>
+                  <label className="flex items-start gap-3 cursor-pointer font-body font-light text-[rgba(245,237,224,0.70)] text-[0.95rem] leading-snug">
+                    <input type="checkbox" checked={whatsappOffers} onChange={(e) => setWhatsappOffers(e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#C4A373]" />
+                    Send me Dhyom offers on WhatsApp. I can reply STOP anytime.
+                  </label>
                 </div>
               </section>
 

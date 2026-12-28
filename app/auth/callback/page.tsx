@@ -3,20 +3,16 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { pageAfterSignIn } from "@/lib/supabase/google-sign-in";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
 
   useEffect(() => {
+    const open = () => router.replace(pageAfterSignIn());
     const code = new URLSearchParams(window.location.search).get("code");
-    if (code) {
-      supabase.auth.exchangeCodeForSession(code).then(() => {
-        router.replace("/");
-      });
-    } else {
-      // Implicit flow — session already in hash, getSession handles it
-      supabase.auth.getSession().then(() => router.replace("/"));
-    }
+    // Without a code the session is already in the address, and getSession reads it
+    (code ? supabase.auth.exchangeCodeForSession(code) : supabase.auth.getSession()).then(open);
   }, [router]);
 
   return (
