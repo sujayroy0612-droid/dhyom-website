@@ -42,14 +42,16 @@ interface SearchRow {
   position: number;
 }
 
-export const googleConnected = () => !!process.env.GOOGLE_REPORTS_KEY;
+/** The second name is how the first key was saved in Vercel. */
+const reportsKey = () => process.env.GOOGLE_REPORTS_KEY || process.env.Google_key_report;
+export const googleConnected = () => !!reportsKey();
 
 function connect(): JWT {
   let key: { client_email?: string; private_key?: string };
   try {
-    key = JSON.parse(process.env.GOOGLE_REPORTS_KEY ?? "");
+    key = JSON.parse(reportsKey() ?? "");
   } catch {
-    throw new Error("GOOGLE_REPORTS_KEY is not the full JSON file");
+    throw new Error("The Google key in Vercel is not the full JSON file");
   }
   return new JWT({ email: key.client_email, key: key.private_key, scopes: SCOPES });
 }
