@@ -1,4 +1,5 @@
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/client";
+import { count } from "@/lib/visits/client";
 
 const SESSION_KEY = "dhyom_sid";
 const CONSENT_KEY = "cookie-consent";
@@ -37,6 +38,8 @@ function send(rows: EventRow[]): void {
 
 export function trackEvent(eventType: FunnelEvent, productId?: string): void {
   if (typeof window === "undefined") return;
+  // The anonymous total does not depend on the cookie choice. The row below, with an id, does.
+  count({ step: eventType });
   // Counting must never break the shop, and storage can be blocked.
   try {
     const consent = localStorage.getItem(CONSENT_KEY);

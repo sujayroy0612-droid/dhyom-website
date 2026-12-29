@@ -4,6 +4,7 @@ import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { MetaPixelPageView } from "@/components/MetaPixel";
 import CookieConsent from "@/components/CookieConsent";
+import VisitCounter from "@/components/VisitCounter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ConditionalShell from "@/components/ConditionalShell";
@@ -88,6 +89,7 @@ try{
           {/* The agent has its own WhatsApp link, so the WhatsApp button only stands in when the agent is off. */}
           <ConditionalShell>{process.env.ANTHROPIC_API_KEY ? <ShoppingAgent /> : <WhatsAppButton />}</ConditionalShell>
           <CookieConsent />
+          <VisitCounter />
         </Providers>
         {process.env.NEXT_PUBLIC_GA_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />

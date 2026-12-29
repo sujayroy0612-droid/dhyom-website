@@ -7,6 +7,7 @@ import { daysAgo, getMode, must } from "@/lib/marketing/store";
 import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus, type Backlink } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
 import { reviewUrl } from "@/lib/traffic/guides";
+import { visitors } from "@/lib/visits/report";
 
 /** Agents that run outside this website and send their own report. `staleAfter` is in days. */
 export const REPORTING = {
@@ -133,22 +134,19 @@ async function backlinksLine(): Promise<AgentLine> {
 }
 
 async function websiteLine(): Promise<AgentLine> {
-  const week = daysAgo(7);
-  const sb = adminClient();
-  const [events, orders] = await Promise.all([
-    sb.from("funnel_events").select("session_id,event_type").gte("created_at", week).order("created_at", { ascending: false }).limit(10_000),
-    sb.from("orders").select("id").neq("order_status", "cancelled").gte("created_at", week),
+  const [seen, orders] = await Promise.all([
+    visitors(7),
+    adminClient().from("orders").select("id").neq("order_status", "cancelled").gte("created_at", daysAgo(7)),
   ]);
-  const rows = must("Read visits", events) as { session_id: string; event_type: string }[];
-  const visitors = (type: string) => new Set(rows.filter((r) => r.event_type === type).map((r) => r.session_id)).size;
+  const from = seen.sources.slice(0, 3).map((s) => `${s.name} ${s.n}`).join(", ");
   return {
     key: "website",
     name: AGENT_NAMES.website,
     job: "Answers shoppers and takes orders on dhyom.in",
     status: "working",
-    summary: `Last 7 days: ${many(visitors("product_view"), "visitor")} looked at products, ${visitors("add_to_cart")} added to cart, ${many(must("Read orders", orders).length, "order")}. Only visitors who accept cookies are counted.`,
+    summary: `Last 7 days: ${many(seen.visits, "visit")}, ${many(seen.steps.add_to_cart ?? 0, "time")} added to cart, ${many(must("Read orders", orders).length, "order")}.${from && ` Visits from: ${from}.`}`,
     needsYou: null,
-    link: `${BASE_URL}/admin/orders`,
+    link: `${BASE_URL}/admin/marketing-agent#visitors`,
     updatedAt: null,
     stale: false,
   };

@@ -27,7 +27,7 @@ const GROUPS = [
   {
     title: "Your marketing",
     links: [
-      { label: "Website visits", note: "What visitors look at and buy", href: "/admin/analytics" },
+      { label: "Visitors", note: "Every visit, where it came from and what was opened", href: "#visitors" },
       { label: "Marketing tools", note: "Contacts, campaigns and email series", href: "/admin/marketing" },
       { label: "Your website", note: "See dhyom.in as a customer does", href: "https://www.dhyom.in" },
     ],
@@ -99,15 +99,17 @@ export default function More() {
           <ul>
             {group.links.map(({ label, note, href }) => {
               const outside = href.startsWith("https");
+              // The app listens for the address change, which Next's own link does not announce
+              const Go = href.startsWith("#") ? "a" : Link;
               return (
                 <li key={href} className="border-t border-[rgba(232,184,74,0.15)]">
-                  <Link href={href} {...(outside ? { target: "_blank", rel: "noreferrer" } : {})} className="flex min-h-[60px] items-center justify-between gap-3 py-2.5">
+                  <Go href={href} {...(outside ? { target: "_blank", rel: "noreferrer" } : {})} className="flex min-h-[60px] items-center justify-between gap-3 py-2.5">
                     <span>
                       <span className="block font-semibold text-white">{label}</span>
                       <span className="block text-base text-[rgba(232,234,242,0.68)]">{note}</span>
                     </span>
                     <span aria-hidden="true" className="text-xl text-gold">{outside ? "↗" : "›"}</span>
-                  </Link>
+                  </Go>
                 </li>
               );
             })}

@@ -6,6 +6,7 @@ import Calendar from "@/components/manager/Calendar";
 import Chat, { RequestAnswer } from "@/components/manager/Chat";
 import Emblem from "@/components/manager/Emblem";
 import More from "@/components/manager/More";
+import Visitors from "@/components/manager/Visitors";
 import { adminFetch } from "@/lib/admin/fetch";
 import { AGENT_NAMES, DEPARTMENTS, SIGNATURE, writesEmails, type AgentLine, type DashboardData, type Lead, type Mode, type OwnerRequest, type Talker } from "@/lib/marketing/types";
 
@@ -18,8 +19,10 @@ const TABS = [
   { key: "team", label: "Team", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.3M18 14.5c2.2.8 3.5 2.8 3.5 5.5" },
   { key: "more", label: "More", icon: "M4 6h16M4 12h16M4 18h16" },
 ] as const;
-/** Backlinks has no button of its own: it opens from the team. */
-type Tab = (typeof TABS)[number]["key"] | "backlinks";
+/** These have no button of their own: they open from the team. */
+const TEAM_PAGES = ["backlinks", "visitors"] as const;
+type Tab = (typeof TABS)[number]["key"] | (typeof TEAM_PAGES)[number];
+const teamPage = (key: string) => TEAM_PAGES.find((p) => p === key);
 
 const MODES: { mode: Mode; label: string; note: string }[] = [
   { mode: "off", label: "Off", note: "The agent does nothing and costs nothing." },
@@ -361,7 +364,7 @@ export default function MarketingAgentPage() {
         setTalkingTo(agent);
         if (agent) setOpened((prev) => (prev.includes(agent) ? prev : [...prev, agent]));
       }
-      const next = TABS.find((t) => t.key === hash)?.key ?? (hash === "approve" ? "today" : hash === "backlinks" ? hash : "chat");
+      const next = TABS.find((t) => t.key === hash)?.key ?? teamPage(hash) ?? (hash === "approve" ? "today" : "chat");
       setTab(next);
       if (hash === "approve") setTimeout(() => document.getElementById("approve")?.scrollIntoView(), 50);
       else panelRef.current?.scrollTo({ top: 0 });
@@ -449,7 +452,8 @@ export default function MarketingAgentPage() {
           {tab === "more" && <More />}
           {tab === "calendar" && <Calendar onChanged={() => void load().catch(() => {})} />}
           {tab === "backlinks" && <Backlinks onChanged={() => void load().catch(() => {})} />}
-          {tab !== "more" && tab !== "calendar" && tab !== "backlinks" && !data && !error && <p className={QUIET}>Loading…</p>}
+          {tab === "visitors" && <Visitors />}
+          {tab !== "more" && tab !== "calendar" && !teamPage(tab) && !data && !error && <p className={QUIET}>Loading…</p>}
 
           {tab === "today" && data && (
             <>
@@ -609,7 +613,7 @@ export default function MarketingAgentPage() {
       <nav aria-label="App" className="relative border-t border-[rgba(232,184,74,0.18)] bg-night pb-[env(safe-area-inset-bottom)] lg:col-start-1 lg:row-start-2 lg:border-r lg:border-t-0 lg:bg-transparent lg:px-3">
         <ul className="grid grid-cols-5 lg:grid-cols-1 lg:gap-1.5">
           {TABS.map(({ key, label, icon }) => {
-            const here = tab === key || (key === "team" && tab === "backlinks");
+            const here = tab === key || (key === "team" && !!teamPage(tab));
             return (
               <li key={key}>
                 <a

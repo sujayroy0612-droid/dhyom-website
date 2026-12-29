@@ -7,6 +7,7 @@ import { googleNumbers } from "@/lib/marketing/google";
 import { daysAgo, getMode, latestPlan, leadsWith, must } from "@/lib/marketing/store";
 import { teamReport } from "@/lib/marketing/team";
 import { writesEmails, type Numbers, type WeekPlan } from "@/lib/marketing/types";
+import { visitWeeks } from "@/lib/visits/report";
 
 // Runs once a week and only reads a page of numbers, so the best model costs a few cents.
 const MODEL = process.env.DHYOM_MANAGER_MODEL || "claude-opus-5-6";
@@ -69,8 +70,8 @@ Free channels worth the owner's time, best first. Dhyom is in Patna, Bihar:
 
 Rules:
 - Use only the numbers given. Counts this small move by chance, so do not read a trend into a few visits, and say so when it matters. Never invent a number or a cause.
-- Visitor numbers count only people who accepted cookies, and counting started on 24 December 2026. Zero visitors before that date means "not counted", never "nobody came" and never growth since then.
-- "google" holds Google Analytics and Google Search numbers. Analytics includes the owner's own visits and some bots. Use the sources to say which channel brings people, and the searches to learn what buyers look for. Its visitor count can differ a little from the website's own counter.
+- website_visits and the steps after it count every visit, not people, and leave out the owner. Counting started on 29 December 2026. Zero before that date means "not counted", never "nobody came" and never growth since then.
+- "google" holds Google Analytics and Google Search numbers. Analytics counts only people who accepted cookies, and includes the owner's own visits and some bots. Use the sources to say which channel brings people, and the searches to learn what buyers look for. So its visitor count differs from the website's own count, which is the better one.
 - A reply from a real person always comes first. Next comes anything an agent needs from the owner that is blocking it.
 - The 3 tasks together take at most 60 minutes for the week. Choose what only the owner can do: a quick approval, a reply, a packed box or a personal message. Never ask them to film, design, edit a profile or write posts, because their agents do that. Prefer finishing or repeating what works over starting something new. If a task was left undone last week, decide if it still matters.
 - WhatsApp posts and messages are sent by the owner by hand, only to people who have written to Dhyom or bought from it. Warm, short and personal, in simple English with natural Hindi words. Product facts come only from the product list. Give no prices, discounts, stock claims or delivery promises.
@@ -117,14 +118,12 @@ async function aiSearchesFindingDhyom(client: Anthropic, meter: CostMeter): Prom
   return found.filter(Boolean).length;
 }
 
-const EVENTS = { visitors_who_viewed_products: "product_view", visitors_who_added_to_cart: "add_to_cart", visitors_who_started_checkout: "checkout_started" };
-
 export async function weeklyNumbers(): Promise<Numbers> {
   const sb = adminClient();
   const twoWeeks = daysAgo(14);
   const week = new Date(daysAgo(7)).getTime();
-  const [events, orders, contacts, guides, leads] = await Promise.all([
-    sb.from("funnel_events").select("session_id,event_type,created_at").gte("created_at", twoWeeks).order("created_at", { ascending: false }).limit(10_000),
+  const [visits, orders, contacts, guides, leads] = await Promise.all([
+    visitWeeks(),
     sb.from("orders").select("total,created_at").neq("order_status", "cancelled").gte("created_at", twoWeeks),
     sb.from("contacts").select("captured_at").gte("captured_at", twoWeeks),
     sb.from("journal_guides").select("published_at").eq("status", "published").gte("published_at", twoWeeks),
@@ -143,14 +142,10 @@ export async function weeklyNumbers(): Promise<Numbers> {
   };
   const count = (rows: unknown[]) => rows.length;
 
-  const eventRows = must("Read visits", events) as { session_id: string; event_type: string; created_at: string }[];
   const orderRows = must("Read orders", orders) as { total: number; created_at: string }[];
   const leadRows = must("Read outreach", leads) as { sent_at: string | null; replied_at: string | null }[];
 
-  const numbers: Numbers = {};
-  for (const [name, type] of Object.entries(EVENTS)) {
-    numbers[name] = split(eventRows.filter((e) => e.event_type === type), (e) => e.created_at, (rows) => new Set(rows.map((r) => r.session_id)).size);
-  }
+  const numbers: Numbers = { ...visits };
   numbers.orders = split(orderRows, (o) => o.created_at, count);
   numbers.sales_in_rupees = split(orderRows, (o) => o.created_at, (rows) => Math.round(rows.reduce((sum, r) => sum + Number(r.total), 0)));
   numbers.new_contacts = split(must("Read contacts", contacts) as { captured_at: string }[], (c) => c.captured_at, count);

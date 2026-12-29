@@ -14,6 +14,7 @@ import { googleNumbers } from "@/lib/marketing/google";
 import { weeklyNumbers } from "@/lib/marketing/manager";
 import { recentRequests } from "@/lib/marketing/requests";
 import { getMode, latestPlan, must } from "@/lib/marketing/store";
+import { visitors } from "@/lib/visits/report";
 import { teamReport } from "@/lib/marketing/team";
 import { AGENT_NAMES, DEPARTMENTS } from "@/lib/marketing/types";
 
@@ -380,19 +381,22 @@ export function buildManagerTools(send: (event: ManagerEvent) => void) {
     betaZodTool({
       name: "get_website_visitors",
       description:
-        "Website visitors in the last 7 days and the 7 days before: who viewed products, added to cart, started checkout and ordered, " +
+        "Every visit to dhyom.in, with or without cookies: where visits came from, places, devices and pages in the last 7 days, " +
+        "steps to an order against the 7 days before, " +
         "plus Google Analytics and Google Search numbers when they are connected.",
       inputSchema: z.object({}),
       run: async () => {
         status("Counting your visitors");
-        const [numbers, google] = await Promise.all([weeklyNumbers(), orNote("google", googleNumbers())]);
+        const [numbers, visits, google] = await Promise.all([weeklyNumbers(), visitors(7), orNote("google", googleNumbers())]);
         const part = <T,>(value: T | Error) => (value instanceof Error ? "Could not be read." : value);
         return JSON.stringify({
-          website: numbers,
+          week_by_week: numbers,
+          visits_last_7_days: visits,
           google: google === null ? "Not connected yet."
             : typeof google === "string" ? google
             : { analytics: part(google.analytics), search: part(google.search) },
-          note: "Only visitors who accept cookies are counted, and counting started on 24 December 2026. Earlier zeros mean not counted.",
+          note: "Our own count holds totals of visits, not people, and leaves out the owner. counting_since is its first day: earlier zeros mean not counted. " +
+            "probably_robots are left out of the visits. Google Analytics sees only people who accept cookies, and includes the owner and robots.",
         });
       },
     }),

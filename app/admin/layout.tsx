@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
+import { markOwner } from "@/lib/visits/client";
 
 const NAV_MAIN = [
   { label: "Manager",      href: "/admin/marketing-agent",     icon: "✦" },
@@ -38,6 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       if (data.session) {
         // Customers can sign in to the shop too, so a session alone isn't enough.
         const { data: isAdmin } = await supabase.rpc("is_admin");
+        if (isAdmin === true) markOwner();
         setAuthed(isAdmin === true);
       } else {
         toLogin();
