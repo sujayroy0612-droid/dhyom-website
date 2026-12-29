@@ -178,20 +178,57 @@ function Talkers({ talker }: { talker?: Talker }) {
   );
 }
 
+const REQUESTS_SEEN = "dhyom_manager_requests_seen";
+
+function RequestList({ requests }: { requests: OwnerRequest[] }) {
+  return (
+    <ul className="space-y-3">
+      {requests.map((r) => (
+        <li key={r.id} className={CARD}>
+          <p className="text-sm text-gold">{AGENT_NAMES[r.agent]} · {day(r.created_at)}</p>
+          <p className="break-words text-white">{r.request}</p>
+          <RequestAnswer request={r} />
+          {r.status === "new" && <p className={`text-base ${QUIET}`}>Your team checks every 2 hours, from 10 AM to 10 PM, while your laptop is on with the Claude app open.</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Open requests stay in view. Answered ones move to a closed list, which says when an answer is new. */
 function Requests({ requests }: { requests: OwnerRequest[] }) {
+  const [seen, setSeen] = useState(Infinity);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(REQUESTS_SEEN);
+      if (!saved) localStorage.setItem(REQUESTS_SEEN, String(Date.now()));
+      setSeen(Number(saved ?? Date.now()));
+    } catch {}
+  }, []);
+
   if (requests.length === 0) return null;
+  // An answer that asks something back still waits for the owner
+  const done = (r: OwnerRequest) => r.status === "answered" && !r.reply?.trim().endsWith("?");
+  const open = requests.filter((r) => !done(r));
+  const finished = requests.filter(done);
+  const fresh = finished.filter((r) => new Date(r.updated_at).getTime() > seen).length;
   return (
     <Section title="What you asked for">
-      <ul className="space-y-3">
-        {requests.map((r) => (
-          <li key={r.id} className={CARD}>
-            <p className="text-sm text-gold">{AGENT_NAMES[r.agent]} · {day(r.created_at)}</p>
-            <p className="break-words text-white">{r.request}</p>
-            <RequestAnswer request={r} />
-            {r.status === "new" && <p className={`text-base ${QUIET}`}>Your team checks every 2 hours, from 10 AM to 10 PM, while your laptop is on with the Claude app open.</p>}
-          </li>
-        ))}
-      </ul>
+      {open.length === 0 ? <p className={QUIET}>Everything you asked for is finished.</p> : <RequestList requests={open} />}
+      {finished.length > 0 && (
+        <details
+          className="mt-3"
+          onToggle={(e) => {
+            // Noted for next time, so "new" stays on screen while the owner reads
+            if (e.currentTarget.open) try { localStorage.setItem(REQUESTS_SEEN, String(Date.now())); } catch {}
+          }}
+        >
+          <summary className="cursor-pointer py-2.5 text-base text-gold">
+            Finished requests ({finished.length}){fresh > 0 && <strong className="text-signal"> · {fresh === 1 ? "1 new answer" : `${fresh} new answers`}</strong>}
+          </summary>
+          <RequestList requests={finished} />
+        </details>
+      )}
     </Section>
   );
 }
@@ -438,7 +475,7 @@ export default function MarketingAgentPage() {
           const visible = tab === "chat" && agent?.key === talker?.key;
           return (
             <div key={agent?.key ?? "manager"} className={visible ? "min-h-0 flex-1" : "hidden"}>
-              <Chat agent={agent} requests={data?.requests ?? []} visible={visible} onChanged={() => void load().catch(() => {})} />
+              <Chat agent={agent} requests={data?.requests ?? null} visible={visible} onChanged={() => void load().catch(() => {})} />
             </div>
           );
         })}

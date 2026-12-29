@@ -42,6 +42,6 @@ export async function sendRequest(id: string, agent: AgentKey, request: string):
 export async function recentRequests(): Promise<OwnerRequest[]> {
   return must(
     "Read requests",
-    await adminClient().from("agent_requests").select("id,agent,request,status,reply,link,created_at,updated_at").order("created_at", { ascending: false }).limit(20)
+    await adminClient().from("agent_requests").select("id,agent,request,status,reply,link,created_at,updated_at").order("created_at", { ascending: false }).limit(60)
   ) as OwnerRequest[];
 }

@@ -3,17 +3,17 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Emblem from "@/components/manager/Emblem";
+import { STORAGE_KEY, finishedChats, isFinished, noteSeen, putAway, takeBack, type FinishedChat } from "@/components/manager/finished";
 import { adminFetch } from "@/lib/admin/fetch";
 import { MAX_MESSAGE, type ChangeCard, type ContactCard, type ManagerChatRequest, type ManagerEvent } from "@/lib/marketing/chat-events";
 import type { OwnerRequest, Talker } from "@/lib/marketing/types";
 
-type Item =
+export type Item =
   | { kind: "user" | "assistant" | "problem"; text: string }
   | { kind: "contacts"; people: ContactCard[] }
   | { kind: "change"; card: ChangeCard; state: ChangeState; problem?: string; told?: boolean };
 type ChangeState = "waiting" | "saving" | "saved" | "cancelled";
 
-const STORAGE_KEY = "dhyom_manager_chat_v1";
 const storageKey = (agent?: Talker) => (agent ? `${STORAGE_KEY}_${agent.key}` : STORAGE_KEY);
 const KEEP = 60;
 const STARTERS = [
@@ -128,7 +128,8 @@ function Change({ item, act, request }: { item: Extract<Item, { kind: "change" }
 interface ChatProps {
   /** Left out for the manager. */
   agent?: Talker;
-  requests: OwnerRequest[];
+  /** Null until they are loaded. */
+  requests: OwnerRequest[] | null;
   visible: boolean;
   onChanged: () => void;
 }
@@ -139,6 +140,8 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
   const [items, setItems] = useState<Item[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null); // non-null while the manager is replying
+  const [restored, setRestored] = useState(false); // the saved chat has been read from this device
+  const [finished, setFinished] = useState<FinishedChat[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -148,12 +151,34 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
       // A card that was being saved when the app closed can be tried again: the server refuses to save it twice
       if (saved) setItems((JSON.parse(saved) as Item[]).map((i) => (i.kind === "change" && i.state === "saving" ? { ...i, state: "waiting" } : i)));
     } catch {}
+    setRestored(true);
   }, [storage]);
   useEffect(() => {
     // Saved between replies, not on every word of one
     if (items.length === 0 || status !== null) return;
     try { localStorage.setItem(storage, JSON.stringify(items.slice(-KEEP))); } catch {}
   }, [items, status, storage]);
+
+  // What the check below looks at, without running it on every word of a reply
+  const now = useRef({ items, requests, visible, busy: false });
+  now.current = { items, requests, visible, busy: status !== null || draft.trim() !== "" };
+
+  // When the owner opens the chat or comes back to the app, a chat whose work is done moves to the finished ones
+  const ready = restored && requests !== null;
+  useEffect(() => {
+    if (!visible || !ready) return;
+    const tidy = () => {
+      const chat = now.current;
+      if (document.hidden || chat.busy) return;
+      if (isFinished(storage, chat.items, chat.requests ?? []) && putAway(storage, chat.items)) setItems([]);
+      setFinished(finishedChats(storage));
+    };
+    tidy();
+    document.addEventListener("visibilitychange", tidy);
+    return () => document.removeEventListener("visibilitychange", tidy);
+  }, [visible, ready, storage]);
+
+  const note = () => noteSeen(storage, now.current.visible && !document.hidden);
 
   useEffect(() => {
     if (visible && items.length > 0) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -183,6 +208,7 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
   async function act(card: ChangeCard, confirm: boolean) {
     const update = (state: ChangeState, problem?: string) =>
       setItems((prev) => prev.map((i) => (i.kind === "change" && i.card.confirm.id === card.confirm.id ? { ...i, state, problem } : i)));
+    note();
     if (!confirm) return update("cancelled");
     update("saving");
     try {
@@ -245,13 +271,25 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
       const message = err instanceof TypeError ? "You seem to be offline. Please try again." : (err as Error).message;
       setItems((prev) => [...prev, { kind: "problem", text: message }]);
     } finally {
+      note();
       setStatus(null);
     }
   }
 
   function clear() {
-    try { localStorage.removeItem(storage); } catch {}
+    if (!putAway(storage, items)) {
+      try { localStorage.removeItem(storage); } catch {}
+    }
     setItems([]);
+    setFinished(finishedChats(storage));
+  }
+
+  function reopen(chat: FinishedChat) {
+    if (items.length > 0 && !putAway(storage, items)) return;
+    takeBack(storage, chat.id);
+    noteSeen(storage, true);
+    setItems(chat.items);
+    setFinished(finishedChats(storage));
   }
 
   return (
@@ -287,9 +325,25 @@ export default function Chat({ agent, requests, visible, onChanged }: ChatProps)
             </button>
           )}
 
+          {finished.length > 0 && (
+            <details className="self-stretch">
+              <summary className="mx-auto w-fit cursor-pointer px-4 py-2.5 text-base text-gold">Finished chats ({finished.length})</summary>
+              <ul className="space-y-2">
+                {finished.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" disabled={status !== null} onClick={() => reopen(c)} className="manager-panel flex min-h-[48px] w-full items-center justify-between gap-4 px-4 py-2 text-left disabled:opacity-50">
+                      <span className="min-w-0 break-words text-white">{c.title}</span>
+                      <span className="shrink-0 text-sm text-[rgba(232,234,242,0.68)]">{new Date(c.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
           {items.map((item, i) => {
             if (item.kind === "contacts") return <ul key={i} className="space-y-2.5">{item.people.map((p, n) => <Contact key={n} person={p} />)}</ul>;
-            if (item.kind === "change") return <Change key={i} item={item} request={requests.find((r) => r.id === item.card.confirm.id)} act={(confirm) => void act(item.card, confirm)} />;
+            if (item.kind === "change") return <Change key={i} item={item} request={requests?.find((r) => r.id === item.card.confirm.id)} act={(confirm) => void act(item.card, confirm)} />;
             if (item.kind === "user") {
               return <p key={i} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] border border-[rgba(232,184,74,0.45)] bg-[rgba(232,184,74,0.14)] px-4 py-2.5 text-white">{item.text}</p>;
             }
