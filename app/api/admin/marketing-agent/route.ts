@@ -4,7 +4,7 @@ import { adminClient } from "@/lib/agent/catalogue";
 import { gmailReady } from "@/lib/marketing/gmail";
 import { WEEKLY_CHAT_LIMIT, WEEKLY_SPEND_LIMIT, getMode, latestPlan, must, spentThisWeek } from "@/lib/marketing/store";
 import { recentRequests } from "@/lib/marketing/requests";
-import { teamReport } from "@/lib/marketing/team";
+import { REPORTING, teamReport, tickNeed, type ReportingAgent } from "@/lib/marketing/team";
 import type { DashboardData, Lead } from "@/lib/marketing/types";
 import { reviewUrl } from "@/lib/traffic/guides";
 
@@ -18,6 +18,7 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), id: z.uuid(), subject: text, body: text, followup: text }),
   z.object({ action: z.literal("skip"), id: z.uuid() }),
   z.object({ action: z.literal("task"), id: z.uuid(), index: z.number().int().min(0).max(2), done: z.boolean() }),
+  z.object({ action: z.literal("need_done"), agent: z.enum(Object.keys(REPORTING) as [ReportingAgent, ...ReportingAgent[]]), need: z.string().min(1).max(300) }),
 ]);
 
 const fail = (err: unknown) => {
@@ -75,6 +76,10 @@ export async function POST(req: NextRequest) {
       if (!plan || !task) return NextResponse.json({ error: "That plan has been replaced. Reload the page." }, { status: 409 });
       task.done = input.done;
       must("Save the task", await sb.from("marketing_runs").update({ result: plan.result }).eq("id", plan.id));
+    } else if (input.action === "need_done") {
+      if (!(await tickNeed(input.agent, input.need))) {
+        return NextResponse.json({ error: "This one has already changed. Reload the page." }, { status: 409 });
+      }
     } else {
       const approve = input.action === "approve";
       const rows = must(

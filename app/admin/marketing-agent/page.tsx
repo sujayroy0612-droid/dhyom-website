@@ -120,7 +120,7 @@ function AgentLink({ href }: { href: string }) {
   );
 }
 
-function NeedsYou({ team }: { team: AgentLine[] }) {
+function NeedsYou({ team, busy, send }: { team: AgentLine[]; busy: boolean; send: Send }) {
   const needs = team.filter((a) => a.needsYou);
   return (
     <Section title={`Needs you (${needs.length})`}>
@@ -128,9 +128,16 @@ function NeedsYou({ team }: { team: AgentLine[] }) {
       <ul className="space-y-3">
         {needs.map((a) => (
           <li key={a.key} className={CARD}>
-            <p className="text-sm text-gold">{a.name}</p>
+            <p className="text-sm text-gold">{a.name}{a.updatedAt && ` · from ${day(a.updatedAt)}`}</p>
             <p className="text-white">{a.needsYou}</p>
-            {a.link && <AgentLink href={a.link} />}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {a.canTick && (
+                <button disabled={busy} onClick={() => send({ action: "need_done", agent: a.key, need: a.needsYou })} className={`${BUTTON} mt-2 border border-[rgba(232,184,74,0.4)] text-gold`}>
+                  I have done this
+                </button>
+              )}
+              {a.link && <AgentLink href={a.link} />}
+            </div>
           </li>
         ))}
       </ul>
@@ -446,7 +453,7 @@ export default function MarketingAgentPage() {
 
           {tab === "today" && data && (
             <>
-              <NeedsYou team={data.team} />
+              <NeedsYou team={data.team} busy={busy} send={send} />
               {replies.length > 0 && (
                 <Section title="Answer these people">
                   <ul className="space-y-3">

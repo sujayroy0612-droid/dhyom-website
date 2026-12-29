@@ -2,6 +2,7 @@ import { adminClient } from "@/lib/agent/catalogue";
 import { backlinks } from "@/lib/marketing/backlinks";
 import { calendarPosts } from "@/lib/marketing/calendar";
 import { googleNumbers, type GoogleNumbers } from "@/lib/marketing/google";
+import { sendRequest } from "@/lib/marketing/requests";
 import { daysAgo, getMode, must } from "@/lib/marketing/store";
 import { AGENT_NAMES, writesEmails, type AgentKey, type AgentLine, type AgentStatus, type Backlink } from "@/lib/marketing/types";
 import { BASE_URL } from "@/lib/seo";
@@ -209,11 +210,29 @@ function reportedLine(key: ReportingAgent, row: ReportRow | undefined): AgentLin
     status: row.status,
     summary: row.summary,
     needsYou: row.needs_you,
+    canTick: !!row.needs_you,
     link: row.link,
     updatedAt: row.updated_at,
     // An agent that is switched off has nothing new to say
     stale: row.status !== "off" && new Date(row.updated_at) < new Date(daysAgo(staleAfter)),
   };
+}
+
+/** Takes a finished item off the list and tells the agent. False if the agent asks for something else by now. */
+export async function tickNeed(agent: ReportingAgent, need: string): Promise<boolean> {
+  const change = (from: string | null, to: string | null) => {
+    const update = adminClient().from("agent_reports").update({ needs_you: to }).eq("agent", agent);
+    return (from === null ? update.is("needs_you", null) : update.eq("needs_you", from)).select("agent");
+  };
+  if (must("Save that it is done", await change(need, null)).length === 0) return false;
+  try {
+    await sendRequest(crypto.randomUUID(), agent, `I have done this: ${need}`);
+  } catch (err) {
+    // The agent would not know, so put it back and let the owner tap again
+    must("Put it back", await change(null, need));
+    throw err;
+  }
+  return true;
 }
 
 /** One line per agent. Those on this website are read live, the others show their last report. */

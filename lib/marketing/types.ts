@@ -158,6 +158,8 @@ export interface AgentLine {
   status: AgentStatus;
   summary: string;
   needsYou: string | null;
+  /** The owner can tap Done, because the app cannot see by itself that it is done. */
+  canTick?: boolean;
   link: string | null;
   /** Null when the line is read live. */
   updatedAt: string | null;
