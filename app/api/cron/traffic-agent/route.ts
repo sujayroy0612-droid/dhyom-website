@@ -22,7 +22,7 @@ async function emailOwner(guide: Guide, reminder: boolean): Promise<void> {
 <p>${reminder ? "This guide is still waiting for you, so no new one was written this week." : "Your new guide is ready to check."}</p>
 <p style="font-size:18px"><strong>${escapeHtml(guide.title)}</strong></p>
 <p><a href="${reviewUrl(guide.id)}" style="background:#3D1428;color:#fff;padding:12px 20px;text-decoration:none;display:inline-block">Read and approve</a></p>
-<p>When you approve it, the guide goes live on dhyom.in and its 3 pins go to Pinterest within a day.</p>
+<p>When you approve it, the guide goes live on dhyom.in.</p>
 ${block("Answer one question this week", `Find this or a similar question on ${community.where}:\n"${community.question}"\n\nReply in your own words, starting from this:\n${community.answer}`)}
 ${block("Make one reel from it", reel_idea)}
 </div>`;

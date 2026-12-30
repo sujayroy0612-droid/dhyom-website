@@ -31,6 +31,9 @@ function tracked(path: string, campaign: string): string {
   return `${BASE_URL}${path}?utm_source=pinterest&utm_medium=social&utm_campaign=${encodeURIComponent(campaign)}`;
 }
 
+/** Pinterest blocked dhyom.in on 30 December 2026 and refused the appeal, so later guides get no pins. */
+const PINS_STOPPED = Date.parse("2026-12-30T00:00:00Z");
+
 export function buildPins(guides: Guide[], products: CatalogueItem[]): Pin[] {
   const live = products.filter((p) => p.slug && p.imageUrl && p.inStock);
 
@@ -47,6 +50,7 @@ export function buildPins(guides: Guide[], products: CatalogueItem[]): Pin[] {
   }));
 
   const guidePins = guides.flatMap((g) => {
+    if (Date.parse(g.published_at ?? g.created_at) >= PINS_STOPPED) return [];
     const photos = g.content.product_slugs
       .map((slug) => live.find((p) => p.slug === slug)?.imageUrl)
       .filter((u): u is string => !!u);

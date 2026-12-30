@@ -55,7 +55,6 @@ ${button("publish", "Publish it", "background:#3D1428;color:#fff")}${button("ski
 ${c.sections.map((s, i) => `<h2>${escapeHtml(s.heading)}</h2>${html(s.body)}${figure(photoAfterSection(photos, i))}`).join("")}
 <h2>Questions</h2>${c.faq.map((f) => `<h3>${escapeHtml(f.question)}</h3>${html(f.answer)}`).join("")}
 <h2>Products shown</h2><p>${c.product_slugs.map(escapeHtml).join(", ")}</p>
-<h2>Pinterest pins</h2>${c.pins.map((p) => `<p><strong>${escapeHtml(p.headline)}</strong><br>${escapeHtml(p.description)}</p>`).join("")}
 <h2>Where the facts came from</h2><ul>${c.sources.map((s) => `<li><a href="${escapeHtml(s.url)}" rel="noreferrer">${escapeHtml(s.title)}</a></li>`).join("")}</ul>${actions}`
   );
 }
@@ -81,6 +80,6 @@ export async function POST(req: NextRequest) {
   const url = `${BASE_URL}/journal/${guide.slug}`;
   if (publish) await pingSearchEngines([url, `${BASE_URL}/journal`]);
   return publish
-    ? page("Published", `<h1>It is live</h1><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p><p>The pins reach Pinterest within a day, once your feed is connected there.</p>`)
+    ? page("Published", `<h1>It is live</h1><p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`)
     : page("Skipped", "<h1>Skipped</h1><p>Your agent will choose a different question next week.</p>");
 }
