@@ -246,7 +246,6 @@ export default async function Home() {
       <HeroSlider
         slides={heroSlides}
         heroDesktopBg={assets.hero_background ?? null}
-        heroMobilePoster={mobilePosterUrl ?? null}
       />
 
 
