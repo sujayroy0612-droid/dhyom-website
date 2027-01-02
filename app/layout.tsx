@@ -78,9 +78,15 @@ try{
       </head>
       <body>
         <Providers>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-brass focus:text-ink focus:font-display focus:text-sm focus:tracking-wide focus:rounded"
+          >
+            Skip to main content
+          </a>
           <AnnouncementBar />
           <ConditionalShell><Header logoUrl={logoUrl} shopNav={shopNav} /></ConditionalShell>
-          <main style={{ paddingTop: "var(--bar-height, 0px)" }}>{children}</main>
+          <main id="main-content" style={{ paddingTop: "var(--bar-height, 0px)" }}>{children}</main>
           <ConditionalShell><Footer logoUrl={logoUrl} /></ConditionalShell>
           <ConditionalShell><WhatsAppButton /></ConditionalShell>
           <ConditionalShell><AmazonBadge /></ConditionalShell>
