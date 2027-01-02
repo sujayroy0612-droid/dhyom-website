@@ -158,3 +158,23 @@ body:has([data-cookie-bar]) .agent-launcher { bottom: 136px; }
 @media (min-width: 640px) {
   body:has([data-cookie-bar]) .agent-launcher { bottom: 84px; }
 }
+
+/* Page entrance. No fill mode, so nothing stays hidden if the animation never runs. */
+@keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
+.page-enter { animation: page-enter 0.32s cubic-bezier(0.25, 0.1, 0.25, 1); }
+
+/* Line at the top while the next page loads */
+@keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 9999;
+  background: #c4a373;
+  transform-origin: left;
+  animation: nav-progress 4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}

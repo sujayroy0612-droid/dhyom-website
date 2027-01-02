@@ -29,14 +29,14 @@ const CATEGORIES = [
     href:        "/shop/idol",
     assetKey:    "category_idol",
     title:       "Idols",
-    description: "Ganesha and Lakshmi, cast for the home altar.",
+    description: "Ganesha, made for the home altar.",
   },
   {
     slug:        "bracelet",
     href:        "/shop/bracelet",
     assetKey:    "category_bracelet",
     title:       "Spiritual Bracelets",
-    description: "Rudraksh and rose quartz, hand-knotted for daily practice.",
+    description: "Nine Navagraha gemstone bracelets, one stone for each graha.",
   },
   {
     slug:        "gift",
@@ -50,7 +50,7 @@ const CATEGORIES = [
     href:        "/shop/pooja-essentials",
     assetKey:    "category_pooja_essentials",
     title:       "Pooja Essentials",
-    description: "Incense, ghee batti, camphor — the foundational items of daily ritual.",
+    description: "Charcoal-free incense sticks in lavender and sandalwood.",
   },
 ];
 
