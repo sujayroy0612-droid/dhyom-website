@@ -541,6 +541,50 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
         </div>
 
       </div>
+
+      {/* ── Mobile sticky CTA bar ── */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-[rgba(26,10,20,0.96)] backdrop-blur-md border-t border-[rgba(196,163,115,0.18)] pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="px-4 py-3 max-w-lg mx-auto">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-display text-base text-brass" style={{ letterSpacing: "0.04em" }}>
+                ₹{runningTotal.toLocaleString("en-IN")}
+              </span>
+              <span className="font-display text-xs tracking-wide uppercase text-[rgba(196,163,115,0.55)]">
+                / ₹{MIN_SPEND.toLocaleString("en-IN")} min
+              </span>
+            </div>
+            <span className="font-display text-xs tracking-wide uppercase text-[rgba(245,237,224,0.50)]">
+              {chosen.size} {chosen.size === 1 ? "item" : "items"}
+            </span>
+          </div>
+          <div className="w-full h-1 bg-[rgba(196,163,115,0.10)] rounded-full overflow-hidden mb-2">
+            <div className="h-full bg-brass rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+          </div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!canAdd || adding}
+            className={[
+              "w-full font-display text-xs tracking-[0.18em] uppercase py-3 rounded-[3px] border transition-colors duration-200 text-center",
+              canAdd
+                ? "border-brass text-brass bg-[rgba(196,163,115,0.06)] hover:bg-[rgba(196,163,115,0.14)]"
+                : "border-[rgba(196,163,115,0.18)] text-[rgba(245,237,224,0.28)] cursor-not-allowed",
+            ].join(" ")}
+          >
+            {adding
+              ? "Adding…"
+              : canAdd
+              ? `Add Hamper to Cart — ₹${runningTotal.toLocaleString("en-IN")}`
+              : remaining > 0
+              ? `Add ₹${remaining.toLocaleString("en-IN")} more`
+              : "Add items to continue"}
+          </button>
+        </div>
+      </div>
+
+      {/* Spacer so content is not hidden behind the mobile sticky bar */}
+      <div className="h-32 lg:hidden" />
     </div>
   );
 }

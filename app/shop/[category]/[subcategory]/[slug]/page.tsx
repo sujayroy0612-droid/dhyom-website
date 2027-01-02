@@ -14,6 +14,7 @@ import FunnelTracker from "@/components/FunnelTracker";
 import { MetaViewContent } from "@/components/MetaPixel";
 import WishlistButton from "@/components/WishlistButton";
 import JsonLd from "@/components/JsonLd";
+import MobileStickyAddToCart from "@/components/MobileStickyAddToCart";
 import {
   breadcrumbJsonLd,
   pageMetadata,
@@ -357,16 +358,18 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
               <div className="w-full h-px bg-[rgba(196,163,115,0.10)]" />
 
-              <ProductActions
-                productId={product.id}
-                productName={product.name}
-                price={product.price}
-                inStock={inStock}
-                label={detailLabel}
-                imageUrl={product.image_url || ""}
-                category={product.category}
-                subcategorySlug={getSubcategorySlug(product)}
-              />
+              <div id="product-actions-sentinel">
+                <ProductActions
+                  productId={product.id}
+                  productName={product.name}
+                  price={product.price}
+                  inStock={inStock}
+                  label={detailLabel}
+                  imageUrl={product.image_url || ""}
+                  category={product.category}
+                  subcategorySlug={getSubcategorySlug(product)}
+                />
+              </div>
 
             </div>
           </div>
@@ -418,6 +421,16 @@ export default async function ProductDetailPage({ params }: PageProps) {
         </section>
       )}
 
+      <MobileStickyAddToCart
+        productId={product.id}
+        productName={product.name}
+        price={product.price}
+        inStock={inStock}
+        label={detailLabel}
+        imageUrl={product.image_url || ""}
+        category={product.category}
+        subcategorySlug={getSubcategorySlug(product)}
+      />
     </div>
   );
 }
