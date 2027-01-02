@@ -240,10 +240,12 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
           </>
         )}
         <div className="relative max-w-5xl mx-auto">
-          <nav className="flex items-center gap-2 mb-6 flex-wrap">
-            <Link href="/shop" className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors">Shop</Link>
-            <span aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</span>
-            <span className="font-display text-xs tracking-[0.18em] uppercase text-brass" aria-current="page">Build Your Hamper</span>
+          <nav aria-label="Breadcrumb" className="mb-6">
+            <ol className="flex items-center gap-2 flex-wrap list-none m-0 p-0">
+              <li><Link href="/shop" className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors">Shop</Link></li>
+              <li aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</li>
+              <li><span className="font-display text-xs tracking-[0.18em] uppercase text-brass" aria-current="page">Build Your Hamper</span></li>
+            </ol>
           </nav>
           <h1 className="font-display text-ivory mb-3" style={{ fontSize: "clamp(1.6rem, 4vw, 2.6rem)", letterSpacing: "0.05em" }}>
             Build the hamper you&rsquo;d want to receive.
@@ -413,8 +415,9 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
 
           {/* Gift message */}
           <div>
-            <p className={LABEL}>Gift Message (optional)</p>
+            <label htmlFor="hamper-gift-message" className={LABEL}>Gift Message (optional)</label>
             <textarea
+              id="hamper-gift-message"
               rows={3}
               value={giftMessage}
               onChange={e => setGiftMessage(e.target.value)}
@@ -426,6 +429,9 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={hidePrices}
+                  aria-label="Hide prices on packing slip"
                   onClick={() => setHidePrices(v => !v)}
                   className={["w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0", hidePrices ? "bg-[rgba(196,163,115,0.15)] border-brass" : "bg-transparent border-[rgba(196,163,115,0.20)]"].join(" ")}
                 >

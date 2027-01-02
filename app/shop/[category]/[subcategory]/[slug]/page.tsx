@@ -235,31 +235,41 @@ export default async function ProductDetailPage({ params }: PageProps) {
         <div className="max-w-6xl mx-auto px-6 py-14 lg:py-20">
 
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 mb-10 flex-wrap">
-            <Link
-              href="/shop"
-              className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
-            >
-              Shop
-            </Link>
-            <span aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</span>
-            <Link
-              href={`/shop/${category}`}
-              className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
-            >
-              {categoryName}
-            </Link>
-            <span aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</span>
-            <Link
-              href={`/shop/${category}/${subcategory}`}
-              className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
-            >
-              {subcategoryName}
-            </Link>
-            <span aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</span>
-            <span className="font-display text-xs tracking-[0.2em] uppercase text-brass" aria-current="page">
-              {product.name}
-            </span>
+          <nav aria-label="Breadcrumb" className="mb-10">
+            <ol className="flex items-center gap-2 flex-wrap list-none m-0 p-0">
+              <li>
+                <Link
+                  href="/shop"
+                  className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
+                >
+                  Shop
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</li>
+              <li>
+                <Link
+                  href={`/shop/${category}`}
+                  className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
+                >
+                  {categoryName}
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</li>
+              <li>
+                <Link
+                  href={`/shop/${category}/${subcategory}`}
+                  className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors duration-200"
+                >
+                  {subcategoryName}
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</li>
+              <li>
+                <span className="font-display text-xs tracking-[0.2em] uppercase text-brass" aria-current="page">
+                  {product.name}
+                </span>
+              </li>
+            </ol>
           </nav>
 
           {/* Two-column layout */}
@@ -396,25 +406,31 @@ export default async function ProductDetailPage({ params }: PageProps) {
               <div className="mt-4 mx-auto w-8 h-px bg-[rgba(196,163,115,0.28)]" />
             </div>
 
-            <div
-              className="scroll-strip flex gap-5 overflow-x-auto pb-4 -mx-6 px-6"
-              style={{ scrollbarWidth: "none" }}
-            >
-              {related.map((p) => (
-                <div key={p.id} className="flex-shrink-0 w-64 md:w-72">
-                  <ProductCard
-                    id={p.id}
-                    slug={p.slug}
-                    name={p.name}
-                    category={p.category}
-                    subcategorySlug={getSubcategorySlug(p)}
-                    label={buildCardLabel(p)}
-                    price={p.price}
-                    description={p.description || undefined}
-                    imageUrl={p.image_url || undefined}
-                  />
-                </div>
-              ))}
+            <div className="relative">
+              <div
+                className="scroll-strip flex gap-5 overflow-x-auto pb-4 -mx-6 px-6"
+                style={{ scrollbarWidth: "none" }}
+              >
+                {related.map((p) => (
+                  <div key={p.id} className="flex-shrink-0 w-64 md:w-72">
+                    <ProductCard
+                      id={p.id}
+                      slug={p.slug}
+                      name={p.name}
+                      category={p.category}
+                      subcategorySlug={getSubcategorySlug(p)}
+                      label={buildCardLabel(p)}
+                      price={p.price}
+                      description={p.description || undefined}
+                      imageUrl={p.image_url || undefined}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 w-12 h-full bg-gradient-to-l from-black-plum to-transparent md:hidden"
+              />
             </div>
 
           </div>

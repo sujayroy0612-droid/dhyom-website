@@ -47,6 +47,7 @@ export default function NewsletterForm() {
         <input
           type="email"
           required
+          aria-label="Email address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="your@email.com"
@@ -63,7 +64,7 @@ export default function NewsletterForm() {
       </div>
       {status === "error" && (
         <p className="font-body text-xs text-[rgba(196,163,115,0.55)] text-center mt-3">
-          Something went wrong. Please try again.
+          Please enter a valid email address.
         </p>
       )}
     </form>
