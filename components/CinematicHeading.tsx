@@ -16,6 +16,8 @@ interface Props {
   as?: "h1" | "h2";
   className?: string;
   style?: React.CSSProperties;
+  /** Keep the accent word on the same line as the headline */
+  singleLine?: boolean;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -46,6 +48,7 @@ export default function CinematicHeading({
   as = "h2",
   className = "",
   style,
+  singleLine = false,
 }: Props) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -79,7 +82,7 @@ export default function CinematicHeading({
         {headline}
         {accent && (
           <>
-            <br />
+            {singleLine ? " " : <br />}
             <span className="text-brass">{accent}</span>
           </>
         )}
@@ -122,7 +125,7 @@ export default function CinematicHeading({
         ))}
         {accent && (
           <>
-            <br />
+            {!singleLine && <br />}
             <motion.span
               variants={wordV}
               className="hero-shimmer-accent"

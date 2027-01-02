@@ -7,13 +7,14 @@ interface Props {
   desktopSrc: string;
   mobileSrc: string;
   posterUrl?: string;
+  mobilePosterUrl?: string;
 }
 
 /**
  * Full-bleed cinematic hero video. Plays on desktop and mobile with separate
  * encodes. Reduced-motion: shows the still poster only, no playback.
  */
-export default function HeroBackground({ desktopSrc, mobileSrc, posterUrl }: Props) {
+export default function HeroBackground({ desktopSrc, mobileSrc, posterUrl, mobilePosterUrl }: Props) {
   const reduce = useReducedMotion();
   const dRef = useRef<HTMLVideoElement>(null);
   const mRef = useRef<HTMLVideoElement>(null);
@@ -30,8 +31,11 @@ export default function HeroBackground({ desktopSrc, mobileSrc, posterUrl }: Pro
 
   if (reduce) {
     return posterUrl ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={posterUrl} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+      <picture>
+        {mobilePosterUrl && <source media="(max-width: 767px)" srcSet={mobilePosterUrl} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={posterUrl} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover object-top" />
+      </picture>
     ) : null;
   }
 
@@ -57,9 +61,9 @@ export default function HeroBackground({ desktopSrc, mobileSrc, posterUrl }: Pro
         muted
         playsInline
         preload="metadata"
-        poster={posterUrl}
+        poster={mobilePosterUrl ?? posterUrl}
         aria-hidden="true"
-        className="md:hidden absolute inset-0 w-full h-full object-cover"
+        className="md:hidden absolute inset-0 w-full h-full object-cover object-top"
       />
     </>
   );
