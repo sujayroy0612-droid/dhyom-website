@@ -6,6 +6,8 @@ import Link from "next/link";
 import MagneticButton from "./MagneticButton";
 import HeroParallaxBg from "./HeroParallaxBg";
 import HeroBackground from "./HeroBackground";
+import CinematicHeading from "./CinematicHeading";
+import HeroEmbers from "./HeroEmbers";
 
 export interface HeroSlide {
   eyebrow: string;
@@ -25,13 +27,12 @@ export interface HeroSlide {
 interface Props {
   slides: HeroSlide[];
   heroDesktopBg?: string | null;
-  heroMobilePoster?: string | null;
 }
 
 const INTERVAL  = 6000;
 const HALF_FADE = 300;
 
-export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: Props) {
+export default function HeroSlider({ slides, heroDesktopBg }: Props) {
   const [current, setCurrent]  = useState(0);
   const [opacity, setOpacity]  = useState(1);
   const [reducedMotion, setRM] = useState(false);
@@ -88,6 +89,8 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
   const Heading = (slide.headingTag ?? "h2") as "h1" | "h2";
   const fadeStyle = reducedMotion ? {} : { opacity, transition: `opacity ${HALF_FADE}ms ease-in-out` };
   const isLeft = slide.textAlign === "left";
+  // Video slide: on phones the candle sits in the upper half, so text goes below it
+  const isVideo = !isLeft && !slide.imageUrl && !slide.backgroundGradient;
 
   return (
     <section
@@ -143,19 +146,18 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
                   {slide.eyebrow}
                 </p>
 
-                <Heading
+                <CinematicHeading
+                  key={"dl-" + slide.headline}
+                  as={Heading}
+                  headline={slide.headline}
+                  accent={slide.headlineAccent}
                   className="font-display text-ivory"
                   style={{
                     fontSize: "clamp(2rem, 3.6vw, 3.75rem)",
                     letterSpacing: "0.05em",
                     lineHeight: 1.12,
                   }}
-                >
-                  {slide.headline}
-                  {slide.headlineAccent && (
-                    <><br /><span className="text-brass">{slide.headlineAccent}</span></>
-                  )}
-                </Heading>
+                />
 
                 {slide.subtext && (
                   <p
@@ -226,15 +228,14 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
                   {slide.eyebrow}
                 </p>
 
-                <Heading
+                <CinematicHeading
+                  key={"ml-" + slide.headline}
+                  as={Heading}
+                  headline={slide.headline}
+                  accent={slide.headlineAccent}
                   className="font-display text-ivory"
                   style={{ fontSize: "clamp(1.75rem, 7vw, 2.4rem)", letterSpacing: "0.05em", lineHeight: 1.14 }}
-                >
-                  {slide.headline}
-                  {slide.headlineAccent && (
-                    <><br /><span className="text-brass">{slide.headlineAccent}</span></>
-                  )}
-                </Heading>
+                />
 
                 {slide.subtext && (
                   <p
@@ -267,7 +268,12 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
           </>
         ) : (
           /* ── CENTERED LAYOUT (original hero style) ────────── */
-          <div className="relative flex flex-col items-center justify-center min-h-screen text-center px-6">
+          <div
+            className={[
+              "relative flex flex-col items-center min-h-screen text-center px-6",
+              isVideo ? "justify-start pt-[56vh] pb-16 md:justify-center md:pt-0 md:pb-0" : "justify-center",
+            ].join(" ")}
+          >
 
             {/* Background */}
             <div className="absolute inset-0">
@@ -290,16 +296,28 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
                     />
                   )}
                   <HeroBackground
-                    videoSrc="/videos/hero-video.mp4"
-                    posterUrl={heroMobilePoster ?? undefined}
+                    desktopSrc="/videos/hero-desktop.mp4"
+                    mobileSrc="/videos/hero-mobile.mp4"
+                    posterUrl="/videos/hero-poster.jpg"
+                    mobilePosterUrl="/videos/hero-mobile-poster.jpg"
                   />
                 </>
               )}
             </div>
 
             {/* Gradient overlays */}
+            {isVideo && (
+              <div
+                aria-hidden="true"
+                className="md:hidden absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(to bottom, transparent 0%, transparent 42%, rgba(39,11,27,0.72) 58%, rgba(39,11,27,0.90) 100%)",
+                }}
+              />
+            )}
             <div
-              className="absolute inset-0 pointer-events-none"
+              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden md:block" : ""}`}
               style={{
                 background:
                   "linear-gradient(to bottom, rgba(61,20,40,0.82) 0%, rgba(61,20,40,0.48) 28%, rgba(61,20,40,0.42) 50%, rgba(61,20,40,0.50) 72%, rgba(61,20,40,0.82) 100%)",
@@ -307,7 +325,7 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 pointer-events-none"
+              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden md:block" : ""}`}
               style={{
                 background:
                   "radial-gradient(ellipse 70% 55% at 50% 38%, rgba(107,42,72,0.38) 0%, transparent 70%)",
@@ -329,21 +347,27 @@ export default function HeroSlider({ slides, heroDesktopBg, heroMobilePoster }: 
               />
             )}
 
+            {!slide.imageUrl && !slide.backgroundGradient && <HeroEmbers />}
+
             {/* Content */}
             <div className="relative flex flex-col items-center">
-              <p className="font-display text-[0.62rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.60)] mb-7">
+              <p className="font-display text-[0.62rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.90)] md:text-[rgba(196,163,115,0.60)] mb-4 md:mb-7">
                 {slide.eyebrow}
               </p>
 
-              <Heading
-                className="font-display text-ivory mb-6 max-w-3xl"
-                style={{ fontSize: "clamp(2.6rem, 6vw, 4.8rem)", letterSpacing: "0.05em", lineHeight: 1.12 }}
-              >
-                {slide.headline}
-                {slide.headlineAccent && (
-                  <><br /><span className="text-brass">{slide.headlineAccent}</span></>
-                )}
-              </Heading>
+              <CinematicHeading
+                key={"c-" + slide.headline}
+                as={Heading}
+                headline={slide.headline}
+                accent={slide.headlineAccent}
+                singleLine={isVideo}
+                className={`font-display text-ivory mb-5 md:mb-6 ${isVideo ? "whitespace-nowrap" : "max-w-3xl"}`}
+                style={{
+                  fontSize: isVideo ? "min(6.4vw, 4.8rem)" : "clamp(2.25rem, 6vw, 4.8rem)",
+                  letterSpacing: "0.05em",
+                  lineHeight: 1.12,
+                }}
+              />
 
               {slide.subtext && (
                 <p className="font-body font-light italic text-[rgba(245,237,224,0.55)] text-base mb-8 max-w-lg">

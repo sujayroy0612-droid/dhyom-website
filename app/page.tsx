@@ -198,16 +198,18 @@ export default async function Home() {
     ? categories.filter((c) => visibleCatSlugs.has(c.id))
     : categories;
 
-  // Cloudinary-optimized poster for mobile hero video — c_limit keeps aspect ratio, w_828
-  // covers 2x retina iPhones (414px logical), f_auto picks WebP/AVIF, q_auto:good balances
-  // quality vs size. Raw poster was the LCP bottleneck at 15.5s on mobile.
-  const mobilePosterUrl = assets.hero_background
-    ? assets.hero_background.replace("/upload/", "/upload/c_limit,w_828,q_auto:good,f_auto/")
-    : undefined;
-
   const hamperMinTotal = (hamperSettingsRes.data as { min_total: number } | null)?.min_total ?? 999;
 
   const heroSlides: HeroSlide[] = [
+    {
+      eyebrow: "Sacred · Sustainable · Indian",
+      headline: "Bring the Sacred",
+      headlineAccent: "Home",
+      buttonLabel: "Explore the Collection",
+      buttonHref: "/shop",
+      imageUrl: null, // uses parallax + video bg
+      headingTag: "h1",
+    },
     {
       eyebrow: "WEDDING SEASON GIFTING",
       headline: "Gifts That Honour the Occasion",
@@ -220,15 +222,6 @@ export default async function Home() {
         text: "Gifting for 25 or more guests? Message us on WhatsApp",
         href: "https://wa.me/918986995277?text=Hi%20Dhyom%2C%20I%20would%20like%20to%20order%20wedding%20hampers%20in%20bulk.",
       },
-      headingTag: "h1",
-    },
-    {
-      eyebrow: "Sacred · Sustainable · Indian",
-      headline: "Bring the Sacred",
-      headlineAccent: "Home",
-      buttonLabel: "Explore the Collection",
-      buttonHref: "/shop",
-      imageUrl: null, // uses parallax + video bg
       headingTag: "h2",
     },
   ];
@@ -236,17 +229,14 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
-    {/* Preload mobile poster for slide 2 */}
-    {mobilePosterUrl && (
-      <link rel="preload" as="image" href={mobilePosterUrl} media="(max-width: 767px)" />
-    )}
+    {/* Preload the phone poster for the first hero slide */}
+    <link rel="preload" as="image" href="/videos/hero-mobile-poster.jpg" media="(max-width: 767px)" />
     <div className="min-h-screen">
 
       {/* ══ 1. HERO SLIDER ═══════════════════════════════════ */}
       <HeroSlider
         slides={heroSlides}
         heroDesktopBg={assets.hero_background ?? null}
-        heroMobilePoster={mobilePosterUrl ?? null}
       />
 
 

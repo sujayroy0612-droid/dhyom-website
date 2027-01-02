@@ -1,40 +1,70 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useReducedMotion } from "framer-motion";
 
 interface Props {
-  videoSrc: string;
+  desktopSrc: string;
+  mobileSrc: string;
   posterUrl?: string;
+  mobilePosterUrl?: string;
 }
 
-export default function HeroBackground({ videoSrc, posterUrl }: Props) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+/**
+ * Full-bleed cinematic hero video. Plays on desktop and mobile with separate
+ * encodes. Reduced-motion: shows the still poster only, no playback.
+ */
+export default function HeroBackground({ desktopSrc, mobileSrc, posterUrl, mobilePosterUrl }: Props) {
+  const reduce = useReducedMotion();
+  const dRef = useRef<HTMLVideoElement>(null);
+  const mRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    // Desktop: do nothing — static image stays visible
-    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    if (reduce) return;
+    [dRef.current, mRef.current].forEach((v) => {
+      if (!v) return;
+      v.muted = true;
+      const p = v.play();
+      if (p) p.catch(() => {});
+    });
+  }, [reduce]);
 
-    const video = videoRef.current;
-    if (!video) return;
-
-    // React's `muted` JSX prop is unreliable on Chrome and iOS Safari
-    video.muted = true;
-    video.play().catch(() => {});
-  }, []);
+  if (reduce) {
+    return posterUrl ? (
+      <picture>
+        {mobilePosterUrl && <source media="(max-width: 767px)" srcSet={mobilePosterUrl} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={posterUrl} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover object-top" />
+      </picture>
+    ) : null;
+  }
 
   return (
-    <video
-      ref={videoRef}
-      src={videoSrc}
-      autoPlay
-      loop
-      muted
-      playsInline
-      poster={posterUrl}
-      aria-hidden="true"
-      // Hidden on desktop via CSS — no JS needed to hide, and src is already
-      // set so the browser may buffer it, but play() is never called on desktop
-      className="absolute inset-0 w-full h-full object-cover md:hidden"
-    />
+    <>
+      <video
+        ref={dRef}
+        src={desktopSrc}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster={posterUrl}
+        aria-hidden="true"
+        className="hidden md:block absolute inset-0 w-full h-full object-cover hero-kenburns"
+      />
+      <video
+        ref={mRef}
+        src={mobileSrc}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster={mobilePosterUrl ?? posterUrl}
+        aria-hidden="true"
+        className="md:hidden absolute inset-0 w-full h-full object-cover object-top"
+      />
+    </>
   );
 }

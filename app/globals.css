@@ -178,3 +178,53 @@ body:has([data-cookie-bar]) .agent-launcher { bottom: 136px; }
 @media (prefers-reduced-motion: reduce) {
   .page-enter { animation: none; }
 }
+
+
+/* ── Cinematic hero ─── */
+@keyframes hero-kenburns {
+  0%   { transform: scale(1.02); }
+  100% { transform: scale(1.09); }
+}
+.hero-kenburns {
+  animation: hero-kenburns 22s ease-in-out infinite alternate;
+  transform-origin: 60% 45%;
+}
+
+.hero-shimmer-accent {
+  background: linear-gradient(100deg, #C4A373 0%, #F5EDE0 46%, #C4A373 72%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: hero-shimmer 7s ease-in-out infinite;
+}
+@keyframes hero-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+.hero-ember {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(196,163,115,0.85) 0%, rgba(196,163,115,0) 70%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: hero-ember-rise;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+@keyframes hero-ember-rise {
+  0%   { transform: translate(0, 0) scale(1); opacity: 0; }
+  12%  { opacity: var(--op, 0.3); }
+  85%  { opacity: var(--op, 0.3); }
+  100% { transform: translate(var(--drift, 0px), -94vh) scale(0.35); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns,
+  .hero-shimmer-accent,
+  .hero-ember { animation: none !important; }
+  .hero-shimmer-accent { -webkit-text-fill-color: #C4A373; color: #C4A373; }
+}
