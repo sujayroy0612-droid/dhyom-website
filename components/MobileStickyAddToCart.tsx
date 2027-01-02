@@ -28,7 +28,7 @@ export default function MobileStickyAddToCart({
   const { addItem } = useCart();
   const [visible, setVisible] = useState(false);
   const [addedState, setAddedState] = useState<"idle" | "added">("idle");
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const sentinel = document.getElementById("product-actions-sentinel");
