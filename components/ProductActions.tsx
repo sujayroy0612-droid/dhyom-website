@@ -59,7 +59,7 @@ export default function ProductActions({
 
       {/* Quantity selector */}
       <div className="flex flex-col gap-2">
-        <p className="font-display text-[0.58rem] tracking-[0.2em] uppercase text-[rgba(196,163,115,0.45)]">
+        <p className="font-display text-xs tracking-[0.2em] uppercase text-[rgba(196,163,115,0.60)]">
           Quantity
         </p>
         <div className="inline-flex items-center border border-[rgba(196,163,115,0.25)] rounded-[3px] overflow-hidden w-fit">
@@ -113,8 +113,8 @@ export default function ProductActions({
 
         <p
           className={[
-            "font-display text-[0.56rem] tracking-[0.18em] uppercase",
-            inStock ? "text-[rgba(196,163,115,0.50)]" : "text-[rgba(196,163,115,0.30)]",
+            "font-display text-xs tracking-[0.18em] uppercase",
+            inStock ? "text-[rgba(196,163,115,0.62)]" : "text-[rgba(196,163,115,0.42)]",
           ].join(" ")}
         >
           {inStock ? "In Stock" : "Currently Unavailable"}

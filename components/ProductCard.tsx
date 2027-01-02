@@ -67,7 +67,7 @@ export default function ProductCard({
       {/* Body */}
       <div className="p-5 flex flex-col gap-3 flex-1">
         <div className="flex flex-col gap-1.5">
-          <p className="font-display text-[0.53rem] tracking-[0.24em] uppercase text-[rgba(196,163,115,0.52)]">
+          <p className="font-display text-xs tracking-[0.24em] uppercase text-[rgba(196,163,115,0.62)]">
             {label}
           </p>
           <h3
@@ -78,7 +78,7 @@ export default function ProductCard({
           </h3>
         </div>
 
-        <p className="font-body font-light italic text-[rgba(245,237,224,0.42)] text-[0.88rem] leading-relaxed line-clamp-3 min-h-[4.3rem]">
+        <p className="font-body font-light italic text-[rgba(245,237,224,0.60)] text-sm leading-relaxed line-clamp-3 min-h-[4.3rem]">
           {description ?? ""}
         </p>
 
@@ -89,7 +89,7 @@ export default function ProductCard({
           >
             ₹{price.toLocaleString("en-IN")}
           </span>
-          <span className="font-display text-[0.55rem] tracking-[0.18em] uppercase text-[rgba(196,163,115,0.45)] group-hover:text-brass group-hover:translate-x-0.5 transition-all duration-200">
+          <span className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(196,163,115,0.55)] group-hover:text-brass group-hover:translate-x-0.5 transition-all duration-200">
             View →
           </span>
         </div>

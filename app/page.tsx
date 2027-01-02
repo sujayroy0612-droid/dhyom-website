@@ -143,16 +143,16 @@ const pillars = [
 
 /* ─── Festival campaign section config ───────────────── */
 const FESTIVAL_CAMPAIGN = {
-  eyebrow:         "DIWALI",
-  headline:        "The Diwali",
-  headlineAccent:  "Collection",
-  paragraph:       "A gift that keeps the home lit long after the festival ends. Candles, incense, and intention, assembled for the people who make your Diwali.",
-  buttonLabel:     "SHOP THE COLLECTION",
-  buttonHref:      "/shop/gift/diwali",
-  secondLinkLabel: "Or build your own hamper",
-  secondLinkHref:  "/build-your-hamper",
-  imageUrl:        "/diwali-collection.jpg",
-  imageAlt:        "Dhyom Diwali gift box — a decorative Mughal-pattern gift box with brass latches, surrounded by lit diyas, marigold flowers, and scattered rose petals in warm candlelight",
+  eyebrow:         "WEDDING HAMPERS",
+  headline:        "The Wedding",
+  headlineAccent:  "Hamper",
+  paragraph:       "A gift that stays in their home long after the wedding ends. Candles, incense, and sacred keepsakes, chosen by you for the couple and the family.",
+  buttonLabel:     "BUILD A WEDDING HAMPER",
+  buttonHref:      "/shop/gift/wedding/build-your-own-hamper",
+  secondLinkLabel: "Bulk orders for your guests",
+  secondLinkHref:  "/shop/gift/wedding",
+  imageUrl:        "/wedding-hamper.jpg",
+  imageAlt:        "Dhyom wedding hamper: a decorative patterned gift box with a brass handle, surrounded by marigolds, rose petals, sweets and lit brass diyas",
 };
 
 /* ─── Helpers ─────────────────────────────────────────── */
@@ -242,7 +242,7 @@ export default async function Home() {
       <section className="bg-black-plum py-24 px-6">
         <div className="max-w-6xl mx-auto">
           <FadeInView className="text-center mb-14">
-            <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.45)] mb-4">
+            <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(196,163,115,0.60)] mb-4">
               Handpicked
             </p>
             <h2
@@ -277,7 +277,7 @@ export default async function Home() {
           )}
 
           <div className="text-center mt-12">
-            <Link href="/shop/candle">
+            <Link href="/shop">
               <Button variant="secondary" size="md">View All Products</Button>
             </Link>
           </div>
@@ -289,7 +289,7 @@ export default async function Home() {
       <section className="bg-[#F5EDE0] py-28 px-6">
         <div className="max-w-6xl mx-auto">
           <FadeInView className="text-center mb-16">
-            <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(61,20,40,0.45)] mb-4">
+            <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(61,20,40,0.65)] mb-4">
               Browse by Category
             </p>
             <h2
@@ -327,10 +327,10 @@ export default async function Home() {
                   <h3 className="font-display text-ivory" style={{ fontSize: "1.05rem", letterSpacing: "0.05em" }}>
                     {cat.title}
                   </h3>
-                  <p className="font-body font-light italic text-[rgba(245,237,224,0.52)] text-base leading-relaxed">
+                  <p className="font-body font-light italic text-[rgba(245,237,224,0.65)] text-base leading-relaxed">
                     {cat.description}
                   </p>
-                  <div className="inline-flex items-center gap-2 font-display text-[0.60rem] tracking-[0.2em] uppercase text-brass group-hover:text-ivory transition-colors duration-200 mt-1">
+                  <div className="inline-flex items-center gap-2 font-display text-xs tracking-[0.2em] uppercase text-brass group-hover:text-ivory transition-colors duration-200 mt-1">
                     Shop {cat.shortTitle}
                     <svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" strokeWidth="1.2">
                       <path d="M1 5h10M7 1l4 4-4 4" />
@@ -360,7 +360,7 @@ export default async function Home() {
           </div>
 
           <div className="lg:w-2/5 flex flex-col justify-center px-10 py-16 lg:py-20">
-            <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.55)] mb-5">
+            <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(196,163,115,0.65)] mb-5">
               {FESTIVAL_CAMPAIGN.eyebrow}
             </p>
             <h2
@@ -372,7 +372,7 @@ export default async function Home() {
               <span className="text-brass">{FESTIVAL_CAMPAIGN.headlineAccent}</span>
             </h2>
             <div className="w-8 h-px bg-[rgba(196,163,115,0.35)] mb-7" />
-            <p className="font-body font-light italic text-[rgba(245,237,224,0.55)] text-base leading-relaxed mb-10">
+            <p className="font-body font-light italic text-[rgba(245,237,224,0.68)] text-base leading-relaxed mb-10">
               {FESTIVAL_CAMPAIGN.paragraph}
             </p>
             <div className="flex flex-col items-start gap-4">
@@ -383,7 +383,7 @@ export default async function Home() {
               </MagneticButton>
               <Link
                 href={FESTIVAL_CAMPAIGN.secondLinkHref}
-                className="font-display text-[0.54rem] tracking-[0.18em] uppercase text-[rgba(196,163,115,0.55)] hover:text-brass transition-colors duration-200"
+                className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(196,163,115,0.65)] hover:text-brass transition-colors duration-200"
               >
                 {FESTIVAL_CAMPAIGN.secondLinkLabel}
               </Link>
@@ -399,7 +399,7 @@ export default async function Home() {
       <section className="bg-ink py-24 px-6">
         <div className="max-w-5xl mx-auto">
           <FadeInView className="text-center mb-16">
-            <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.42)] mb-4">
+            <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(196,163,115,0.60)] mb-4">
               Our Commitment
             </p>
             <h2
@@ -423,12 +423,12 @@ export default async function Home() {
                 <div className="flex flex-col items-center gap-3">
                   <h3
                     className="font-display text-ivory leading-snug"
-                    style={{ fontSize: "0.68rem", letterSpacing: "0.14em", textTransform: "uppercase" }}
+                    style={{ fontSize: "0.75rem", letterSpacing: "0.14em", textTransform: "uppercase" }}
                   >
                     {pillar.label}
                   </h3>
                   <div className="w-6 h-px bg-[rgba(196,163,115,0.28)]" />
-                  <p className="font-body font-light italic text-[rgba(245,237,224,0.48)] text-[0.88rem] leading-relaxed">
+                  <p className="font-body font-light italic text-[rgba(245,237,224,0.65)] text-sm leading-relaxed">
                     {pillar.body}
                   </p>
                 </div>
@@ -472,7 +472,7 @@ export default async function Home() {
 
           {/* Text — right on desktop, below on mobile */}
           <FadeInView className="lg:w-[45%] flex flex-col justify-center px-8 py-20 lg:px-14 xl:px-20">
-            <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.55)] mb-5">
+            <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(196,163,115,0.65)] mb-5">
               Our Purpose
             </p>
             <h2
@@ -490,7 +490,7 @@ export default async function Home() {
               fragrance, light, and ritual, rooted in Indian tradition and made
               with care.
             </p>
-            <p className="font-body font-light italic text-[rgba(245,237,224,0.38)] text-[0.95rem] leading-relaxed mb-10">
+            <p className="font-body font-light italic text-[rgba(245,237,224,0.55)] text-[0.95rem] leading-relaxed mb-10">
               Each piece begins with a question: does this honour the ritual
               it is made for? If the answer is yes, it belongs in our collection.
             </p>
@@ -514,7 +514,7 @@ export default async function Home() {
 
             {/* Heading */}
             <FadeInView className="text-center mb-16">
-              <p className="font-display text-[0.56rem] tracking-[0.30em] uppercase text-[rgba(196,163,115,0.45)] mb-4">
+              <p className="font-display text-xs tracking-[0.30em] uppercase text-[rgba(196,163,115,0.60)] mb-4">
                 Real Reviews
               </p>
               <h2
@@ -524,7 +524,7 @@ export default async function Home() {
                 What Our Customers Say
               </h2>
               <div className="mt-5 mx-auto w-12 h-px bg-[rgba(196,163,115,0.35)]" />
-              <p className="mt-5 font-body font-light italic text-[rgba(245,237,224,0.35)] text-[0.88rem]">
+              <p className="mt-5 font-body font-light italic text-[rgba(245,237,224,0.55)] text-sm">
                 Verified purchases · As seen on Amazon
               </p>
             </FadeInView>
@@ -542,7 +542,7 @@ export default async function Home() {
       <section className="bg-damson border-t border-[rgba(196,163,115,0.14)] py-24 px-6">
         <div className="max-w-xl mx-auto text-center">
 
-          <p className="font-display text-[0.60rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.55)] mb-5">
+          <p className="font-display text-xs tracking-[0.28em] uppercase text-[rgba(196,163,115,0.65)] mb-5">
             Sacred Rituals Begin Here
           </p>
 
@@ -555,14 +555,14 @@ export default async function Home() {
 
           <div className="w-8 h-px bg-[rgba(196,163,115,0.35)] mx-auto mb-7" />
 
-          <p className="font-body font-light italic text-[rgba(245,237,224,0.50)] text-base leading-relaxed mb-10">
+          <p className="font-body font-light italic text-[rgba(245,237,224,0.65)] text-base leading-relaxed mb-10">
             Join the Dhyom inner circle and receive your free Ritual Guide —
             a curated introduction to building a sacred space at home.
           </p>
 
           <NewsletterForm />
 
-          <p className="font-body text-[0.72rem] text-[rgba(245,237,224,0.25)] mt-5 leading-relaxed">
+          <p className="font-body text-xs text-[rgba(245,237,224,0.42)] mt-5 leading-relaxed">
             No spam. Unsubscribe at any time.
           </p>
         </div>
