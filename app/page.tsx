@@ -276,11 +276,7 @@ export default async function Home() {
             </p>
           )}
 
-          <div className="text-center mt-12">
-            <Link href="/shop">
-              <Button variant="secondary" size="md">View All Products</Button>
-            </Link>
-          </div>
+
         </div>
       </section>
 
