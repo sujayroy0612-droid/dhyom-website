@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { MetaPixelPageView } from "@/components/MetaPixel";
 import CookieConsent from "@/components/CookieConsent";
 import VisitCounter from "@/components/VisitCounter";
+import NavProgress from "@/components/NavProgress";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ConditionalShell from "@/components/ConditionalShell";
@@ -81,6 +83,7 @@ try{
       </head>
       <body>
         <Providers>
+          <Suspense fallback={null}><NavProgress /></Suspense>
           <AnnouncementBar />
           <ConditionalShell><Header logoUrl={logoUrl} shopNav={shopNav} /></ConditionalShell>
           <main style={{ paddingTop: "var(--bar-height, 0px)" }}>{children}</main>

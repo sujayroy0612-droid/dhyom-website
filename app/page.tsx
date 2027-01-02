@@ -50,7 +50,7 @@ const categories = [
     shortTitle: "Idols",
     href: "/shop/idol",
     description:
-      "Ganesha and Lakshmi, cast for the home altar — sacred presence for the space that holds what matters.",
+      "Ganesha, made for the home altar — sacred presence for the space that holds what matters.",
   },
   {
     id: "bracelet",
@@ -58,7 +58,7 @@ const categories = [
     shortTitle: "Bracelets",
     href: "/shop/bracelet",
     description:
-      "Rudraksh mala and rose quartz, hand-knotted for the wrist and worn in daily practice.",
+      "Nine Navagraha gemstone bracelets, one stone for each graha, made to be worn in daily practice.",
   },
   {
     id: "gift",
@@ -74,7 +74,7 @@ const categories = [
     shortTitle: "Pooja Essentials",
     href: "/shop/pooja-essentials",
     description:
-      "Incense sticks, ghee batti, camphor — the foundational items of daily ritual in their purest and simplest forms.",
+      "Charcoal-free incense sticks in lavender and sandalwood, hand-rolled for the daily ritual.",
   },
 ];
 
