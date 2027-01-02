@@ -90,7 +90,7 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
   const Heading = (slide.headingTag ?? "h2") as "h1" | "h2";
   const fadeStyle = reducedMotion ? {} : { opacity, transition: `opacity ${HALF_FADE}ms ease-in-out` };
   const isLeft = slide.textAlign === "left";
-  // Video slide: on phones the candle sits in the upper half, so text goes below it
+  // Video slide: candle is top on phones (text below) and right on desktop (text left)
   const isVideo = !isLeft && !slide.imageUrl && !slide.backgroundGradient;
 
   return (
@@ -272,7 +272,9 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
           <div
             className={[
               "relative flex flex-col items-center min-h-screen text-center px-6",
-              isVideo ? "justify-start pt-[56vh] pb-16 md:justify-center md:pt-0 md:pb-0" : "justify-center",
+              isVideo
+                ? "justify-start pt-[56vh] pb-16 md:justify-center md:items-start md:text-left md:pt-0 md:pb-0 md:px-14 xl:px-24"
+                : "justify-center",
             ].join(" ")}
           >
 
@@ -317,8 +319,18 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
                 }}
               />
             )}
+            {isVideo && (
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(to right, rgba(39,11,27,0.90) 0%, rgba(39,11,27,0.72) 32%, rgba(39,11,27,0.25) 52%, transparent 66%)",
+                }}
+              />
+            )}
             <div
-              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden md:block" : ""}`}
+              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden" : ""}`}
               style={{
                 background:
                   "linear-gradient(to bottom, rgba(61,20,40,0.82) 0%, rgba(61,20,40,0.48) 28%, rgba(61,20,40,0.42) 50%, rgba(61,20,40,0.50) 72%, rgba(61,20,40,0.82) 100%)",
@@ -326,7 +338,7 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
             />
             <div
               aria-hidden="true"
-              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden md:block" : ""}`}
+              className={`absolute inset-0 pointer-events-none ${isVideo ? "hidden" : ""}`}
               style={{
                 background:
                   "radial-gradient(ellipse 70% 55% at 50% 38%, rgba(107,42,72,0.38) 0%, transparent 70%)",
@@ -351,8 +363,8 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
             {!slide.imageUrl && !slide.backgroundGradient && <HeroEmbers />}
 
             {/* Content */}
-            <div className="relative flex flex-col items-center">
-              <p className="font-display text-[0.62rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.90)] md:text-[rgba(196,163,115,0.60)] mb-4 md:mb-7">
+            <div className={`relative flex flex-col items-center ${isVideo ? "md:items-start" : ""}`}>
+              <p className="font-display text-[0.62rem] tracking-[0.28em] uppercase text-[rgba(196,163,115,0.90)] mb-4 md:mb-7">
                 {slide.eyebrow}
               </p>
 
@@ -362,9 +374,9 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
                 headline={slide.headline}
                 accent={slide.headlineAccent}
                 singleLine={isVideo}
-                className={`font-display text-ivory mb-5 md:mb-6 ${isVideo ? "whitespace-nowrap" : "max-w-3xl"}`}
+                className={`font-display text-ivory mb-5 md:mb-6 ${isVideo ? "whitespace-nowrap [--hero-size:6.4vw] md:[--hero-size:min(3.5vw,4.2rem)]" : "max-w-3xl"}`}
                 style={{
-                  fontSize: isVideo ? "min(6.4vw, 4.8rem)" : "clamp(2.25rem, 6vw, 4.8rem)",
+                  fontSize: isVideo ? "var(--hero-size)" : "clamp(2.25rem, 6vw, 4.8rem)",
                   letterSpacing: "0.05em",
                   lineHeight: 1.12,
                 }}
