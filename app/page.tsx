@@ -306,7 +306,7 @@ export default async function Home() {
               <Link
                 key={cat.id}
                 href={cat.href}
-                className="bg-damson border border-[rgba(196,163,115,0.15)] rounded-[6px] overflow-hidden group hover:border-[rgba(196,163,115,0.42)] hover:shadow-[0_12px_40px_rgba(15,5,8,0.28)] transition-all duration-300 flex flex-col h-full"
+                className="bg-damson border border-[rgba(196,163,115,0.15)] rounded-[6px] overflow-hidden group hover:border-[rgba(196,163,115,0.42)] hover:shadow-[0_12px_40px_rgba(15,5,8,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5EDE0] transition-all duration-300 flex flex-col h-full"
               >
                 <div className="aspect-[4/3] bg-[#2a0c1c] flex items-center justify-center overflow-hidden relative">
                   {assets[CATEGORY_ASSET[cat.id]] ? (
@@ -417,7 +417,7 @@ export default async function Home() {
                 key={pillar.label}
                 className="w-full h-full flex flex-col items-center text-center gap-6 px-6 py-10 border border-[rgba(196,163,115,0.09)] rounded-[4px]"
               >
-                <span className="text-brass" style={{ opacity: 0.78 }}>
+                <span className="text-brass" style={{ opacity: 0.78 }} aria-hidden="true">
                   {pillar.icon}
                 </span>
                 <div className="flex flex-col items-center gap-3">
