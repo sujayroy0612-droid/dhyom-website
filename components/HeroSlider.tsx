@@ -36,6 +36,7 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
   const [current, setCurrent]  = useState(0);
   const [opacity, setOpacity]  = useState(1);
   const [reducedMotion, setRM] = useState(false);
+  const [paused, setPaused]    = useState(false);
   const transitioning = useRef(false);
   const hovering      = useRef(false);
   const touching      = useRef(false);
@@ -66,12 +67,12 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
   const prev = useCallback(() => goTo((current - 1 + slides.length) % slides.length), [current, slides.length, goTo]);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || paused) return;
     timerRef.current = setTimeout(() => {
       if (!hovering.current && !touching.current) next();
     }, INTERVAL);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [current, reducedMotion, next]);
+  }, [current, reducedMotion, paused, next]);
 
   function onTouchStart(e: React.TouchEvent) {
     touching.current = true;
@@ -443,7 +444,7 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
         </>
       )}
 
-      {/* ── Dot indicators ─────────────────────────────────── */}
+      {/* ── Dot indicators + pause ────────────────────────── */}
       {slides.length > 1 && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
           {slides.map((_, i) => (
@@ -460,6 +461,23 @@ export default function HeroSlider({ slides, heroDesktopBg }: Props) {
               ].join(" ")}
             />
           ))}
+          <button
+            type="button"
+            onClick={() => setPaused(p => !p)}
+            aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+            className="ml-2 w-6 h-6 flex items-center justify-center text-[rgba(196,163,115,0.50)] hover:text-brass transition-colors duration-200"
+          >
+            {paused ? (
+              <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
+                <path d="M0 0l12 7-12 7z" />
+              </svg>
+            ) : (
+              <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
+                <rect x="0" y="0" width="3" height="14" />
+                <rect x="7" y="0" width="3" height="14" />
+              </svg>
+            )}
+          </button>
         </div>
       )}
     </section>

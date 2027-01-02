@@ -204,7 +204,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
     router.push("/cart");
   }, [canAdd, box, chosen, products, giftMessage, hidePrices, runningTotal, addItems, router]);
 
-  const LABEL = "block font-display text-[0.40rem] tracking-[0.16em] uppercase text-[rgba(196,163,115,0.45)] mb-2";
+  const LABEL = "block font-display text-xs tracking-[0.16em] uppercase text-[rgba(196,163,115,0.60)] mb-2";
   const RING  = "border border-[rgba(196,163,115,0.22)] hover:border-[rgba(196,163,115,0.45)] rounded-[4px] transition-all duration-150";
 
   // Box out of stock
@@ -240,10 +240,12 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
           </>
         )}
         <div className="relative max-w-5xl mx-auto">
-          <nav className="flex items-center gap-2 mb-6 flex-wrap">
-            <Link href="/shop" className="font-display text-[0.50rem] tracking-[0.18em] uppercase text-[rgba(245,237,224,0.28)] hover:text-[rgba(245,237,224,0.55)] transition-colors">Shop</Link>
-            <span className="text-[rgba(196,163,115,0.25)] text-xs">›</span>
-            <span className="font-display text-[0.50rem] tracking-[0.18em] uppercase text-brass">Build Your Hamper</span>
+          <nav aria-label="Breadcrumb" className="mb-6">
+            <ol className="flex items-center gap-2 flex-wrap list-none m-0 p-0">
+              <li><Link href="/shop" className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(245,237,224,0.50)] hover:text-[rgba(245,237,224,0.75)] transition-colors">Shop</Link></li>
+              <li aria-hidden="true" className="text-[rgba(196,163,115,0.38)] text-xs">›</li>
+              <li><span className="font-display text-xs tracking-[0.18em] uppercase text-brass" aria-current="page">Build Your Hamper</span></li>
+            </ol>
           </nav>
           <h1 className="font-display text-ivory mb-3" style={{ fontSize: "clamp(1.6rem, 4vw, 2.6rem)", letterSpacing: "0.05em" }}>
             Build the hamper you&rsquo;d want to receive.
@@ -299,19 +301,19 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                     key={cat}
                     onClick={() => setActiveCategory(cat)}
                     className={[
-                      "px-3 py-1.5 rounded-[3px] font-display text-[0.44rem] tracking-[0.12em] uppercase transition-all duration-150 flex items-center gap-1.5",
+                      "px-3 py-2 rounded-[3px] font-display text-xs tracking-[0.12em] uppercase transition-all duration-150 flex items-center gap-1.5",
                       activeCategory === cat
                         ? "bg-[rgba(196,163,115,0.12)] border border-[rgba(196,163,115,0.45)] text-brass"
-                        : "border border-[rgba(196,163,115,0.16)] text-[rgba(245,237,224,0.38)] hover:border-[rgba(196,163,115,0.30)]",
+                        : "border border-[rgba(196,163,115,0.16)] text-[rgba(245,237,224,0.55)] hover:border-[rgba(196,163,115,0.30)]",
                     ].join(" ")}
                   >
                     {CATEGORY_LABELS[cat] ?? cat}
                     {count > 0 && (
-                      <span className="w-4 h-4 rounded-full bg-brass text-[#12060e] flex items-center justify-center" style={{ fontSize: "0.38rem" }}>
+                      <span className="w-5 h-5 rounded-full bg-brass text-[#12060e] flex items-center justify-center text-[0.6rem]">
                         {count}
                       </span>
                     )}
-                    <span className="text-[rgba(196,163,115,0.30)]" style={{ fontSize: "0.36rem" }}>max {max}</span>
+                    <span className="text-[rgba(196,163,115,0.42)] text-[0.6rem]">max {max}</span>
                   </button>
                 );
               })}
@@ -319,7 +321,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
 
             {/* Category intro */}
             {activeCategory && CATEGORY_INTROS[activeCategory] && (
-              <p className="font-body font-light italic text-[rgba(245,237,224,0.32)] text-[0.84rem] mb-4">
+              <p className="font-body font-light italic text-[rgba(245,237,224,0.55)] text-sm mb-4">
                 {CATEGORY_INTROS[activeCategory]}
               </p>
             )}
@@ -347,7 +349,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                       ].join(" ")}
                     >
                       {stockLow && !outOfStock && (
-                        <span className="absolute top-2 right-2 z-10 font-display tracking-[0.10em] uppercase text-[rgba(220,150,80,0.85)] border border-[rgba(220,150,80,0.35)] px-1.5 py-0.5 rounded-[2px] bg-[#12060e]" style={{ fontSize: "0.32rem" }}>
+                        <span className="absolute top-2 right-2 z-10 font-display text-[0.6rem] tracking-[0.10em] uppercase text-[rgba(220,150,80,0.90)] border border-[rgba(220,150,80,0.40)] px-1.5 py-0.5 rounded-[2px] bg-[#12060e]">
                           Only {p.stock} left
                         </span>
                       )}
@@ -358,13 +360,13 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                         }
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-display text-ivory text-[0.72rem] leading-tight" style={{ letterSpacing: "0.04em" }}>{p.name}</p>
-                        {label && <p className="font-display text-[0.40rem] tracking-[0.12em] uppercase text-[rgba(196,163,115,0.42)] mt-0.5">{label}</p>}
-                        <p className="font-display text-brass text-[0.68rem] mt-1">₹{hprice.toLocaleString("en-IN")}</p>
+                        <p className="font-display text-ivory text-sm leading-tight" style={{ letterSpacing: "0.04em" }}>{p.name}</p>
+                        {label && <p className="font-display text-xs tracking-[0.12em] uppercase text-[rgba(196,163,115,0.55)] mt-0.5">{label}</p>}
+                        <p className="font-display text-brass text-sm mt-1">₹{hprice.toLocaleString("en-IN")}</p>
                       </div>
                       <div className="mt-auto">
                         {outOfStock ? (
-                          <div className="w-full text-center font-display text-[0.40rem] tracking-[0.14em] uppercase py-1.5 rounded-[3px] text-[rgba(245,237,224,0.20)] border border-[rgba(245,237,224,0.08)]">
+                          <div className="w-full text-center font-display text-xs tracking-[0.14em] uppercase py-2.5 rounded-[3px] text-[rgba(245,237,224,0.35)] border border-[rgba(245,237,224,0.12)]">
                             Currently unavailable
                           </div>
                         ) : qty > 0 ? (
@@ -372,7 +374,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                             <button
                               type="button"
                               onClick={() => removeProduct(p.id)}
-                              className="flex-1 text-center font-display text-[0.44rem] tracking-[0.14em] uppercase py-1.5 rounded-[3px] text-[rgba(245,237,224,0.50)] border border-[rgba(196,163,115,0.38)] bg-[rgba(196,163,115,0.06)] hover:bg-transparent hover:text-[rgba(245,237,224,0.35)] transition-all duration-150"
+                              className="flex-1 text-center font-display text-xs tracking-[0.14em] uppercase py-2.5 rounded-[3px] text-[rgba(245,237,224,0.60)] border border-[rgba(196,163,115,0.38)] bg-[rgba(196,163,115,0.06)] hover:bg-transparent hover:text-[rgba(245,237,224,0.42)] transition-all duration-150"
                             >
                               Selected ✓
                             </button>
@@ -380,7 +382,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                               <button
                                 type="button"
                                 onClick={() => addProduct(p.id)}
-                                className="px-2.5 text-center font-display text-[0.44rem] tracking-[0.12em] uppercase py-1.5 rounded-[3px] text-brass border border-[rgba(196,163,115,0.28)] hover:border-[rgba(196,163,115,0.50)] hover:bg-[rgba(196,163,115,0.05)] transition-all duration-150"
+                                className="px-2.5 text-center font-display text-xs tracking-[0.12em] uppercase py-2.5 rounded-[3px] text-brass border border-[rgba(196,163,115,0.28)] hover:border-[rgba(196,163,115,0.50)] hover:bg-[rgba(196,163,115,0.05)] transition-all duration-150"
                               >
                                 +1
                               </button>
@@ -392,9 +394,9 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                             onClick={() => addProduct(p.id)}
                             disabled={catFull && max > 1}
                             className={[
-                              "w-full text-center font-display text-[0.44rem] tracking-[0.14em] uppercase py-1.5 rounded-[3px] transition-all duration-150",
+                              "w-full text-center font-display text-xs tracking-[0.14em] uppercase py-2.5 rounded-[3px] transition-all duration-150",
                               catFull && max > 1
-                                ? "text-[rgba(245,237,224,0.18)] border border-[rgba(245,237,224,0.08)] cursor-not-allowed"
+                                ? "text-[rgba(245,237,224,0.30)] border border-[rgba(245,237,224,0.12)] cursor-not-allowed"
                                 : isSwap
                                 ? "text-ivory border border-[rgba(196,163,115,0.45)] hover:bg-[rgba(196,163,115,0.08)]"
                                 : "text-brass border border-[rgba(196,163,115,0.28)] hover:border-[rgba(196,163,115,0.50)] hover:bg-[rgba(196,163,115,0.05)]",
@@ -413,8 +415,9 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
 
           {/* Gift message */}
           <div>
-            <p className={LABEL}>Gift Message (optional)</p>
+            <label htmlFor="hamper-gift-message" className={LABEL}>Gift Message (optional)</label>
             <textarea
+              id="hamper-gift-message"
               rows={3}
               value={giftMessage}
               onChange={e => setGiftMessage(e.target.value)}
@@ -426,14 +429,17 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={hidePrices}
+                  aria-label="Hide prices on packing slip"
                   onClick={() => setHidePrices(v => !v)}
                   className={["w-9 h-5 rounded-full border transition-all duration-200 relative flex-shrink-0", hidePrices ? "bg-[rgba(196,163,115,0.15)] border-brass" : "bg-transparent border-[rgba(196,163,115,0.20)]"].join(" ")}
                 >
                   <span className={["absolute top-0.5 w-4 h-4 rounded-full transition-all duration-200", hidePrices ? "left-[calc(100%-18px)] bg-brass" : "left-0.5 bg-[rgba(245,237,224,0.22)]"].join(" ")} />
                 </button>
-                <span className="font-display text-[0.40rem] tracking-[0.12em] uppercase text-[rgba(245,237,224,0.45)]">Hide prices on packing slip</span>
+                <span className="font-display text-xs tracking-[0.12em] uppercase text-[rgba(245,237,224,0.55)]">Hide prices on packing slip</span>
               </label>
-              <span className="font-display text-[rgba(196,163,115,0.28)]" style={{ fontSize: "0.35rem" }}>{giftMessage.length}/200</span>
+              <span className="font-display text-xs text-[rgba(196,163,115,0.42)]">{giftMessage.length}/200</span>
             </div>
           </div>
 
@@ -444,7 +450,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
           <div className="bg-[#1a0a12] border border-[rgba(196,163,115,0.14)] rounded-[5px] overflow-hidden">
 
             <div className="px-5 pt-5 pb-4 border-b border-[rgba(196,163,115,0.08)]">
-              <p className="font-display text-[0.44rem] tracking-[0.18em] uppercase text-[rgba(196,163,115,0.38)] mb-1">Your Hamper</p>
+              <p className="font-display text-xs tracking-[0.18em] uppercase text-[rgba(196,163,115,0.55)] mb-1">Your Hamper</p>
               <p className="font-display text-ivory" style={{ fontSize: "0.88rem", letterSpacing: "0.06em" }}>Custom Dhyom Hamper</p>
             </div>
 
@@ -453,20 +459,20 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
               {/* Progress */}
               <div>
                 <div className="flex justify-between items-baseline mb-1.5">
-                  <span className="font-display text-[0.38rem] tracking-[0.12em] uppercase text-[rgba(196,163,115,0.38)]">
+                  <span className="font-display text-xs tracking-[0.12em] uppercase text-[rgba(196,163,115,0.55)]">
                     Min ₹{MIN_SPEND.toLocaleString("en-IN")}
                   </span>
-                  <span className="font-display text-brass text-[0.68rem]">₹{runningTotal.toLocaleString("en-IN")}</span>
+                  <span className="font-display text-brass text-sm">₹{runningTotal.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="w-full h-1.5 bg-[rgba(196,163,115,0.10)] rounded-full overflow-hidden">
                   <div className="h-full bg-brass rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
                 </div>
                 {remaining > 0 ? (
-                  <p className="font-display text-[0.36rem] tracking-[0.10em] uppercase text-[rgba(245,237,224,0.28)] mt-1.5">
-                    Add ₹{remaining.toLocaleString("en-IN")} more worth of items to reach the ₹{MIN_SPEND.toLocaleString("en-IN")} hamper minimum
+                  <p className="font-display text-xs tracking-[0.10em] uppercase text-[rgba(245,237,224,0.50)] mt-1.5">
+                    Add ₹{remaining.toLocaleString("en-IN")} more to reach the ₹{MIN_SPEND.toLocaleString("en-IN")} minimum
                   </p>
                 ) : (
-                  <p className="font-display text-[0.36rem] tracking-[0.10em] uppercase text-[rgba(100,215,100,0.55)] mt-1.5">
+                  <p className="font-display text-xs tracking-[0.10em] uppercase text-[rgba(100,215,100,0.70)] mt-1.5">
                     Your Dhyom hamper is ready.
                   </p>
                 )}
@@ -475,20 +481,20 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
               {/* Items list */}
               <div className="flex flex-col gap-1.5 border-t border-[rgba(196,163,115,0.08)] pt-3">
                 <div className="flex justify-between">
-                  <span className="font-display text-[rgba(196,163,115,0.50)] text-[0.68rem]" style={{ letterSpacing: "0.04em" }}>
+                  <span className="font-display text-[rgba(196,163,115,0.60)] text-sm" style={{ letterSpacing: "0.04em" }}>
                     {box.name}
                   </span>
-                  <span className="font-display text-[rgba(245,237,224,0.38)] text-[0.68rem]">₹{box.price.toLocaleString("en-IN")}</span>
+                  <span className="font-display text-[rgba(245,237,224,0.50)] text-sm">₹{box.price.toLocaleString("en-IN")}</span>
                 </div>
                 {Array.from(chosen.entries()).map(([id, qty]) => {
                   const p = products.find(pr => pr.id === id);
                   if (!p) return null;
                   return (
                     <div key={id} className="flex justify-between gap-2">
-                      <span className="font-display text-[rgba(245,237,224,0.55)] text-[0.68rem] truncate" style={{ letterSpacing: "0.02em" }}>
+                      <span className="font-display text-[rgba(245,237,224,0.65)] text-sm truncate" style={{ letterSpacing: "0.02em" }}>
                         {qty}× {p.name}
                       </span>
-                      <span className="font-display text-[rgba(245,237,224,0.38)] text-[0.68rem] flex-shrink-0">
+                      <span className="font-display text-[rgba(245,237,224,0.50)] text-sm flex-shrink-0">
                         ₹{(hp(p) * qty).toLocaleString("en-IN")}
                       </span>
                     </div>
@@ -498,7 +504,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
 
               {/* Total */}
               <div className="border-t border-[rgba(196,163,115,0.10)] pt-3 flex justify-between">
-                <span className="font-display text-[0.44rem] tracking-[0.14em] uppercase text-[rgba(245,237,224,0.38)]">Total</span>
+                <span className="font-display text-xs tracking-[0.14em] uppercase text-[rgba(245,237,224,0.55)]">Total</span>
                 <span className="font-display text-brass" style={{ fontSize: "1.1rem", letterSpacing: "0.04em" }}>
                   ₹{runningTotal.toLocaleString("en-IN")}
                 </span>
@@ -510,12 +516,11 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                 onClick={handleAddToCart}
                 disabled={!canAdd || adding}
                 className={[
-                  "w-full font-display tracking-[0.18em] uppercase py-3.5 rounded-[3px] border transition-all duration-200 text-center mt-1",
+                  "w-full font-display text-xs tracking-[0.18em] uppercase py-3.5 rounded-[3px] border transition-all duration-200 text-center mt-1",
                   canAdd
                     ? "border-brass text-brass bg-[rgba(196,163,115,0.06)] hover:bg-[rgba(196,163,115,0.14)]"
                     : "border-[rgba(196,163,115,0.18)] text-[rgba(245,237,224,0.28)] cursor-not-allowed",
                 ].join(" ")}
-                style={{ fontSize: "0.56rem" }}
               >
                 {adding
                   ? "Adding…"
@@ -529,8 +534,7 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
                 <button
                   type="button"
                   onClick={shareHamper}
-                  className="w-full font-display tracking-[0.14em] uppercase py-2.5 rounded-[3px] border border-[rgba(196,163,115,0.16)] text-[rgba(196,163,115,0.45)] hover:border-[rgba(196,163,115,0.35)] hover:text-[rgba(196,163,115,0.70)] transition-all duration-150 text-center"
-                  style={{ fontSize: "0.50rem" }}
+                  className="w-full font-display text-xs tracking-[0.14em] uppercase py-2.5 rounded-[3px] border border-[rgba(196,163,115,0.16)] text-[rgba(196,163,115,0.55)] hover:border-[rgba(196,163,115,0.35)] hover:text-[rgba(196,163,115,0.75)] transition-all duration-150 text-center"
                 >
                   {copyMsg || "Share this hamper"}
                 </button>
@@ -541,6 +545,50 @@ export default function StandaloneHamperBuilder({ box, products }: Props) {
         </div>
 
       </div>
+
+      {/* ── Mobile sticky CTA bar ── */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-[rgba(26,10,20,0.96)] backdrop-blur-md border-t border-[rgba(196,163,115,0.18)] pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="px-4 py-3 max-w-lg mx-auto">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-display text-base text-brass" style={{ letterSpacing: "0.04em" }}>
+                ₹{runningTotal.toLocaleString("en-IN")}
+              </span>
+              <span className="font-display text-xs tracking-wide uppercase text-[rgba(196,163,115,0.55)]">
+                / ₹{MIN_SPEND.toLocaleString("en-IN")} min
+              </span>
+            </div>
+            <span className="font-display text-xs tracking-wide uppercase text-[rgba(245,237,224,0.50)]">
+              {chosen.size} {chosen.size === 1 ? "item" : "items"}
+            </span>
+          </div>
+          <div className="w-full h-1 bg-[rgba(196,163,115,0.10)] rounded-full overflow-hidden mb-2">
+            <div className="h-full bg-brass rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+          </div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!canAdd || adding}
+            className={[
+              "w-full font-display text-xs tracking-[0.18em] uppercase py-3 rounded-[3px] border transition-colors duration-200 text-center",
+              canAdd
+                ? "border-brass text-brass bg-[rgba(196,163,115,0.06)] hover:bg-[rgba(196,163,115,0.14)]"
+                : "border-[rgba(196,163,115,0.18)] text-[rgba(245,237,224,0.28)] cursor-not-allowed",
+            ].join(" ")}
+          >
+            {adding
+              ? "Adding…"
+              : canAdd
+              ? `Add Hamper to Cart — ₹${runningTotal.toLocaleString("en-IN")}`
+              : remaining > 0
+              ? `Add ₹${remaining.toLocaleString("en-IN")} more`
+              : "Add items to continue"}
+          </button>
+        </div>
+      </div>
+
+      {/* Spacer so content is not hidden behind the mobile sticky bar */}
+      <div className="h-32 lg:hidden" />
     </div>
   );
 }
