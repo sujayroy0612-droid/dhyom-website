@@ -5,6 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import StandaloneHamperBuilder from "@/components/StandaloneHamperBuilder";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://www.dhyom.in/build-your-hamper" },
   title: "Build Your Hamper — Dhyom",
   description:
     "Curate a custom gift hamper from five categories. Every hamper comes in the signature Mandala Trunk Box.",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://www.dhyom.in/contact" },
   title: "Contact — Dhyom",
   description: "Get in touch with Dhyom — orders, questions, or bulk enquiries.",
 };

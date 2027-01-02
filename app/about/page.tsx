@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://www.dhyom.in/about" },
   title: "Our Story — Dhyom",
   description:
     "Dhyom was built to create sacred objects — fragrance, light, and devotional pieces — crafted for the modern Indian home.",
